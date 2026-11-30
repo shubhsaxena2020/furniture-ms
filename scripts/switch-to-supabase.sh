@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One command to move production onto Supabase once Shubh has created it:
-#   Vercel → restaurant-ms → Storage → Create Database → Supabase → Mumbai (ap-south-1) → Free → Connect
+#   Vercel → furniture-ms → Storage → Create Database → Supabase → Mumbai (ap-south-1) → Free → Connect
 # That adds POSTGRES_URL (pooled, transaction mode :6543) and POSTGRES_URL_NON_POOLING (direct :5432).
 #
 # This script then: removes the interim DATABASE_URL (it would take precedence), turns on the DEMO seed,
@@ -9,7 +9,7 @@
 # No secret values are printed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-APP_URL="${APP_URL:-https://restaurant-ms-sable.vercel.app}"
+APP_URL="${APP_URL:-https://furniture-ms-one.vercel.app}"
 
 envs="$(vercel env ls production 2>/dev/null)"
 echo "$envs" | grep -q " POSTGRES_URL " || { echo "POSTGRES_URL is not attached yet. Create the Supabase database in Vercel → Storage first."; exit 1; }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -36,7 +37,18 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const canEdit = can(user.role, "catalogue.edit");
   return (
     <>
-      <PageHeader title={p.name} back={{ href: `/catalogue?cat=${cat.slug}`, label: cat.name }} description={`${p.code} · ${KIND_LABEL[p.kind]} · HSN ${p.hsn} · GST ${p.taxRateBp / 100}% · warranty ${p.warrantyMonths} months`} />
+      <PageHeader
+        title={p.name}
+        back={{ href: `/catalogue?cat=${cat.slug}`, label: cat.name }}
+        description={`${p.code} · ${KIND_LABEL[p.kind]} · HSN ${p.hsn} · GST ${p.taxRateBp / 100}% · warranty ${p.warrantyMonths} months`}
+        actions={
+          vars.length > 0 && (
+            <Link href={`/print/tags/${p.id}`} target="_blank" className="rounded-lg border bg-white px-3 py-2 text-sm font-medium" data-testid="price-tags">
+              Print price tags (QR)
+            </Link>
+          )
+        }
+      />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-4">
           <Section title="Variants" description="Size, wood, finish and fabric options with their own SKU and price (GST-inclusive).">

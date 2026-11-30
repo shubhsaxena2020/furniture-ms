@@ -43,6 +43,9 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             <a href={waLink(c.phone, `Namaste ${c.name.split(" ")[0]} ji,`)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">
               <MessageCircle className="size-4" /> WhatsApp
             </a>
+            <Link href={`/print/statement/${c.id}`} target="_blank" className="rounded-lg border bg-white px-3 py-2 text-sm font-medium" data-testid="statement-link">
+              Statement
+            </Link>
             {can(user.role, "quotes.manage") && (
               <Link href={`/quotes/new?customer=${c.id}`} className="rounded-lg border bg-white px-3 py-2 text-sm font-medium">
                 New quotation

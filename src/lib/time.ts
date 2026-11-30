@@ -20,23 +20,9 @@ export function istHour(d: Date): number {
   return Number(istTime(d).slice(0, 2));
 }
 
-/**
- * Restaurants trade past midnight: a bill at 01:30 belongs to the previous business day.
- * Business date = IST calendar date of (instant − cutoffHour hours).
- */
-export function businessDate(d: Date = new Date(), cutoffHour = 4): string {
-  return istDate(new Date(d.getTime() - cutoffHour * 3_600_000));
-}
-
 /** IST instant for a calendar date + HH:MM. */
 export function istInstant(dateStr: string, hhmm: string): Date {
   return new Date(`${dateStr}T${hhmm}:00+05:30`);
-}
-
-/** [start, end) instants of a business date (cut-off to cut-off, IST). */
-export function businessDayRange(dateStr: string, cutoffHour = 4): [Date, Date] {
-  const start = new Date(istInstant(dateStr, "00:00").getTime() + cutoffHour * 3_600_000);
-  return [start, new Date(start.getTime() + 86_400_000)];
 }
 
 export function addDays(dateStr: string, n: number): string {

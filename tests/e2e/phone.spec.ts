@@ -27,6 +27,7 @@ test("@phone sales on a phone: quick lead and a stock order with a trip for the 
   await page.getByLabel("Customer mobile").fill(testPhone());
   await page.getByLabel("Customer address").fill("5 Phone Street (E2E)");
   await page.getByTestId("customer-save").click();
+  await expect(page.getByTestId("customer-chosen")).toContainText(name);
   await page.getByTestId("product-search").fill("bamboo book shelf");
   await page.getByTestId("product-hit").first().click();
   await page.getByTestId("composer-save").click();

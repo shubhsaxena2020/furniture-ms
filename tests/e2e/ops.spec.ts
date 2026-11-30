@@ -139,3 +139,25 @@ test("website API: create a key, list products, place an order idempotently, hit
   const got = await page.request.get(`/api/v1/orders/${o1.id}`, { headers: auth });
   expect((await got.json()).data.number).toMatch(/-SO\//);
 });
+
+test("price tags with SKU QR, customer statement, e-way bill JSON for the portal", async ({ page }) => {
+  await login(page, "owner");
+  await page.goto("/catalogue?cat=beds");
+  await page.getByTestId("product-card").first().click();
+  const tags = await page.getByTestId("price-tags").getAttribute("href");
+  await page.goto(tags!);
+  await expect(page.getByTestId("price-tag").first()).toBeVisible();
+  await page.goto("/customers");
+  await page.locator('main table a[href^="/customers/"]').first().click();
+  const st = await page.getByTestId("statement-link").getAttribute("href");
+  await page.goto(st!);
+  await expect(page.getByText("Statement of account")).toBeVisible();
+  await page.goto("/invoices");
+  const inv = await page.locator('main table a[href^="/print/invoice/"]').first().getAttribute("href");
+  const id = inv!.split("/").pop();
+  const j = await page.request.get(`/api/invoices/${id}/ewaybill`);
+  expect(j.ok()).toBe(true);
+  const body = await j.json();
+  expect(body.billLists[0]).toMatchObject({ supplyType: "O", docType: "INV" });
+  expect(body.billLists[0].itemList.length).toBeGreaterThan(0);
+});

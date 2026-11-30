@@ -238,6 +238,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                     ) : (
                       <>
                         <p className="mb-1 font-medium">Over ₹{(set.delivery.ewayThreshold / 100).toLocaleString("en-IN")}: generate the e-way bill on ewaybillgst.gov.in, then save it here.</p>
+                        <a href={`/api/invoices/${i.id}/ewaybill`} className="mb-2 inline-block underline" data-testid="eway-json">
+                          Download e-way bill JSON (portal bulk upload)
+                        </a>
                         <ActionForm action={ewayAction} className="grid gap-1.5">
                           <input type="hidden" name="id" value={i.id} />
                           <Field label="E-way bill no. (12 digits)" name="ewayNo" inputMode="numeric" required />

@@ -1,5 +1,5 @@
 /**
- * Fixed-window in-memory rate limiter (per server instance). Good enough for a single-gym
+ * Fixed-window in-memory rate limiter (per server instance). Good enough for one shop's
  * deployment; swap for a shared store (e.g. Redis/Upstash) when running many instances.
  */
 const buckets = new Map<string, { count: number; resetAt: number }>();
