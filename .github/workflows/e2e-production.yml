@@ -5,7 +5,7 @@ on:
     inputs:
       url:
         description: Base URL to test
-        default: https://furniture-ms.vercel.app
+        default: https://furniture-ms-one.vercel.app
 
 jobs:
   e2e:
