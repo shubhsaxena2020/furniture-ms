@@ -53,9 +53,10 @@ Phases 4-7 (testing, bug hunt, comparison, re-test). Newest results at the top o
 |---|---|
 | Unit (Vitest: pure + PGlite domain + **real Postgres 16 races** in Docker) | **66 / 66** |
 | E2E, local production build (desktop + Pixel 7) | **34 / 34** |
-| CI on every push (lint, typecheck, unit incl. races, migrate+seed twice, build, E2E on real Postgres) | see Phase 7 below |
-| E2E against production from Shubh's laptop (1 retry allowed) | see Phase 7 below |
-| E2E against production from GitHub's network | see Phase 7 below |
+| CI on every push (lint, typecheck, unit incl. races, migrate+seed twice, build, E2E on real Postgres) | **green** on every commit since the build was complete (66/66 unit, 34/34 E2E) |
+| **E2E against production** from GitHub's network (workflow "E2E against production", run 46501390256, 1 Dec 2026) | **34 / 34 passed, no retries needed** (6.2 min) |
+| Previous production run from GitHub (run 46499984081) | 33 / 34: the lead test searched before its "save" action finished on the slower link (test race, not an app bug: the phone test that waits for the confirmation passed); the test now waits for "Lead added." |
+| E2E against production from Shubh's laptop (1 retry allowed) | 30 passed + 2 flaky (one `ERR_CONNECTION_RESET` on this laptop's connection) + 1 failed (the phone test clicked "Create order" before the new customer was saved on the slow link; test fixed to wait) |
 
 ## Performance (production, interim database)
 
