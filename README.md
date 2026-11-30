@@ -4,7 +4,7 @@ Back office for an Indian furniture business that runs a **showroom**, a **custo
 
 It is also the **back office of the future public furniture store** (roadmap project 5): products, stock, customers, orders and enquiries are exposed through a versioned, documented API with scoped keys (`/api/v1`, OpenAPI at `/api/v1/openapi.json`).
 
-Built for the **fictional** demo brand **Darukala Furniture**, Kanpur: **Mall Road Showroom** (`MRD`: showroom floor + back store) and **Panki Workshop & Godown** (`PNK`: workshop, raw-material store, finished-goods godown, vehicles and fitters). 150 products (sofas, beds, wardrobes, dining sets, office chairs, mattresses, decor, custom pieces), 45 raw materials with BOMs, 14 staff across every role, 90 days of history (≈370 leads, ≈200 quotations, ≈210 orders, ≈85 job cards, ≈175 deliveries, invoices, payments, purchases, service tickets, exchanges, EMI cases).
+Built for the **fictional** demo brand **Darukala Furniture**, Kanpur: **Mall Road Showroom** (`MRD`: showroom floor + back store) and **Panki Workshop & Godown** (`PNK`: workshop, raw-material store, finished-goods godown, vehicles and fitters). 150 products (sofas, beds, wardrobes, dining sets, office chairs, mattresses, decor, custom pieces), 45 raw materials with BOMs, 14 staff across every role, 90 days of history (≈350 leads, ≈195 quotations, ≈210 orders, ≈90 job cards, ≈180 deliveries and invoices, payments, ≈60 purchases, service tickets, exchanges, EMI cases).
 
 - **Live:** https://furniture-ms-one.vercel.app (health: `/api/health`, region `bom1`). The shorter `furniture-ms.vercel.app` belongs to someone else on Vercel.
 - **Repo:** https://github.com/shubhsaxena2020/furniture-ms (private)
