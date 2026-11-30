@@ -132,7 +132,7 @@
 }
 /* Branding: --brand / --brand-2 are set from Settings → Brand (see the staff layout). */
 :root {
-  --brand: #b45309;
+  --brand: #7c2d12;
   --brand-2: #0f766e;
   --primary: var(--brand);
   --primary-foreground: #ffffff;
@@ -153,12 +153,10 @@
   @page { margin: 12mm; }
 }
 
-/* Thermal print layouts (58 / 80 mm) for KOTs and bills. */
-.ticket { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #000; background: #fff; }
-.ticket-58 { width: 58mm; }
-.ticket-80 { width: 80mm; }
+/* A4 documents (quotation, invoice, challan, job card, receipt). */
 @media print {
-  .ticket-page { margin: 0 !important; padding: 0 !important; }
+  .doc { padding: 0 !important; max-width: none !important; box-shadow: none !important; }
+  @page { size: A4; margin: 12mm; }
 }
 @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); } 70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); } 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } }
 .attention { animation: pulse-ring 1.6s infinite; }

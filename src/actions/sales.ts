@@ -239,3 +239,19 @@ export async function searchCustomersAction(term: string): Promise<ActionState> 
     return { ok: true, data: rows };
   });
 }
+
+/** Opens a quotation for a lead: creates/links the customer from the lead's name and mobile first. */
+export async function leadToQuoteAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  let leadId = "";
+  const r = await act("quotes.manage", async ({ db, user }) => {
+    leadId = z.string().uuid().parse(fd.get("id"));
+    const [l] = await db.select().from(leads).where(eq(leads.id, leadId));
+    if (!l || !inScope(user, l.branchId)) throw new UserError("Lead not found.");
+    if (!l.customerId) {
+      const c = await upsertCustomer(db, { name: l.name, phone: l.phone, source: l.source });
+      await db.update(leads).set({ customerId: c.id }).where(eq(leads.id, l.id));
+    }
+  });
+  if (r.error) return r;
+  redirect(`/quotes/new?lead=${leadId}`);
+}
