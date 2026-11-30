@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { rowsOf, type Executor } from "@/db";
+import { nextCounter, rowsOf, type Executor } from "@/db";
 import {
   categories, customers, deliveries, exchanges, leadActivities, leads, locations, orderLines, orders, products, purchaseLines, purchases, serviceTickets, supplierPayments, suppliers,
   type LeadSource, type LeadStage,
@@ -36,8 +36,9 @@ export async function upsertCustomer(db: Executor, input: CustomerInput): Promis
       .where(eq(customers.id, ex.id));
     return { id: ex.id, created: false };
   }
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const n = rowsOf<{ n: number }>(await db.execute(sql`SELECT count(*)::int + 1 + ${attempt} AS n FROM customers`))[0].n;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    // Atomic counter (not count(*) + 1, which collides when two counters add customers at once).
+    const n = await nextCounter(db, "customer");
     try {
       const [c] = await db
         .insert(customers)
@@ -65,6 +66,9 @@ export async function upsertCustomer(db: Executor, input: CustomerInput): Promis
         if (again) return { id: again.id, created: false };
       }
       if (!isUniqueViolation(e, "customers_code_uq")) throw e;
+      // Counter behind the data (e.g. imported customers): move it past the highest code.
+      await db.execute(sql`INSERT INTO counters (key, value) SELECT 'customer', coalesce(max(substring(code from 2)::int), 0) FROM customers WHERE code ~ '^C[0-9]+$'
+        ON CONFLICT (key) DO UPDATE SET value = greatest(counters.value, excluded.value)`);
     }
   }
   throw new UserError("Could not save the customer. Try again.");

@@ -23,7 +23,7 @@ export default async function Dashboard() {
   const mine = user.role === "sales" ? eq(leads.ownerId, user.id) : undefined;
   const bWhere = (col: typeof orders.branchId) => (branchId ? eq(col, branchId) : undefined);
   const [month, todayS, daily, followUps, openQuotes, dueOrders, todaysTrips, low, delayedJobs] = await Promise.all([
-    stats.salesSummary(db, { from: today.slice(0, 8) + "01", to: today, branchId }),
+    stats.salesSummary(db, { from: addDays(today, -29), to: today, branchId }),
     stats.salesSummary(db, { from: today, to: today, branchId }),
     stats.dailySales(db, { from: addDays(today, -29), to: today, branchId }),
     db
@@ -68,8 +68,8 @@ export default async function Dashboard() {
         {showMoney ? (
           <>
             <StatCard label="Sales today" value={formatINR(todayS.value)} sub={`${todayS.orders} orders`} icon={IndianRupee} testId="kpi-today" />
-            <StatCard label="Sales this month" value={formatINRCompact(month.value)} sub={`${month.orders} orders · avg ${formatINRCompact(month.avg)}`} icon={ClipboardList} href="/reports" />
-            <StatCard label="Received this month" value={formatINRCompact(month.received - month.refunds)} sub="advances + balances" icon={Wallet} href="/payments" />
+            <StatCard label="Sales, last 30 days" value={formatINRCompact(month.value)} sub={`${month.orders} orders · avg ${formatINRCompact(month.avg)}`} icon={ClipboardList} href="/reports" />
+            <StatCard label="Received, last 30 days" value={formatINRCompact(month.received - month.refunds)} sub="advances + balances" icon={Wallet} href="/payments" />
             <StatCard label="Balance due" value={formatINRCompact(month.outstanding)} sub={`${month.outstandingCount} orders`} icon={AlertTriangle} tone={month.outstanding > 0 ? "warn" : "default"} href="/payments?tab=due" />
           </>
         ) : (

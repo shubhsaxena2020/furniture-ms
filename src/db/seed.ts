@@ -659,7 +659,7 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean } = {})
       o.status = "delivered";
       (o as { deliveredAt?: Date }).deliveredAt = dAt;
       // service tickets on some delivered orders
-      if (chance(0.09)) {
+      if (chance(0.2)) {
         const tDate = addDays(delDate, between(4, 50));
         if (tDate < today) {
           const line = olines.find((x) => x.spec.kind !== "service")!;
@@ -771,12 +771,18 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean } = {})
         stage = "lost";
         lostReason = pick(DEFAULT_SETTINGS.lists.lostReasons);
       }
+      // Leads that went quiet for 3+ weeks are closed as lost (as a sales team would), so the open
+      // list holds only live enquiries with follow-ups around today.
+      if (!["won", "lost"].includes(stage) && addDays(date, 21) < today) {
+        stage = "lost";
+        lostReason = chance(0.6) ? "Not reachable" : "Postponed purchase";
+      }
       const open = !["won", "lost"].includes(stage);
       const lastAct = acts[acts.length - 1].at as Date;
       leadsRows.push({
         id: lid, branchId: sp.branchId === PNK.id ? PNK.id : MRD.id, customerId: cust.id, name: cust.name, phone: cust.phone, source: src, interest: `${CATEGORIES.find((c) => c.slug === cat)!.name}${budget ? `, budget ₹${Math.round(budget / 100).toLocaleString("en-IN")}` : ""}`,
         categoryId: catIds.get(cat), budget, neededBy: chance(0.35) ? addDays(date, between(10, 90)) : null, stage, ownerId: sp.id,
-        nextFollowUpAt: open ? at(addDays(dateOf(lastAct), between(1, 6)), "11:00") : null, lastContactAt: lastAct, lostReason, createdAt: created, externalRef: src === "website" ? `WEB-${lid.slice(0, 8)}` : null,
+        nextFollowUpAt: open ? at(addDays(today, between(-2, 4)), `${String(between(10, 18)).padStart(2, "0")}:00`) : null, lastContactAt: lastAct, lostReason, createdAt: created, externalRef: src === "website" ? `WEB-${lid.slice(0, 8)}` : null,
       });
       leadActs.push(...acts);
       void orderId;
@@ -897,7 +903,8 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean } = {})
   await insertChunks(db, s.transferLines, transferLineRows);
   await insertChunks(db, s.commissionPayouts, commissionRows);
   await insertChunks(db, s.auditLog, auditRows);
-  if (counters.size) await insertChunks(db, s.counters, [...counters].map(([key, value]) => ({ key, value })));
+  counters.set("customer", customers.length);
+  await insertChunks(db, s.counters, [...counters].map(([key, value]) => ({ key, value })));
   // Customer codes continue after the seeded ones.
   await db.execute(sql`select 1`);
   return { skipped: false, orders: orderCount };

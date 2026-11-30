@@ -71,7 +71,7 @@ export function markdownAdvisor(rows: StockAgeRow[], ladder: { days: number; pct
       if (pct > 0 && newPrice < floor) {
         newPrice = Math.ceil(floor / 100) * 100;
         pct = Math.max(0, Math.round((1 - newPrice / r.price) * 100));
-        reason += " Discount capped at the floor price.";
+        reason += pct > 0 ? " Discount capped at the floor price." : " The price is already at or below the floor: do not discount; bundle it or move it to the showroom floor.";
       }
       if (r.display > 0 && status !== "healthy") reason += ` Includes ${r.display} display piece(s): sell "as is".`;
       return { ...r, status, pct, newPrice: pct > 0 ? newPrice : r.price, tiedUp: r.cost * r.qty, reason };
