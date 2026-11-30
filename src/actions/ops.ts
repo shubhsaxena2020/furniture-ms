@@ -13,6 +13,7 @@ import { adjustMaterial, adjustStock, createTransfer, receiveTransfer, setDispla
 import { createPurchase, paySupplier, receivePurchase, upsertSupplier } from "@/server/backoffice";
 import { cancelDelivery, completeDelivery, dispatchDelivery, failDelivery, reassignDelivery, scheduleDelivery } from "@/server/deliveries";
 import { saveImage } from "@/server/catalogue";
+import { emitWebhook } from "@/server/api";
 import { getDb } from "@/db";
 import { requirePerm } from "@/lib/auth";
 import { toActionError } from "@/lib/action";
@@ -230,6 +231,7 @@ export async function scheduleDeliveryAction(_: ActionState, fd: FormData): Prom
       actor,
     );
     await log("delivery.schedule", "delivery", d.id, { date: v.scheduledDate, kind: v.kind });
+    if (d.orderId) void emitWebhook(db, "delivery.scheduled", { order_id: d.orderId, delivery: d.number, date: d.scheduledDate, slot: d.slot });
     return { ok: true, message: `Trip ${d.number} scheduled for ${v.scheduledDate} (${v.slot}).`, data: { id: d.id } };
   }, ["/deliveries", "/orders", "/m", "/service", "/exchange"]);
 }
@@ -266,6 +268,7 @@ export async function podAction(payload: { deliveryId: string; receivedBy: strin
     await assertCrew(db, v.deliveryId, user.id, user.role);
     await completeDelivery(db, { deliveryId: v.deliveryId, receivedBy: v.receivedBy, photoId: v.photoId, signatureId: v.signatureId, collected: v.collected, collectedMode: v.collectedMode, note: v.note, idemKey: v.idemKey }, actor);
     await log("delivery.pod", "delivery", v.deliveryId, { collected: v.collected });
+    void emitWebhook(db, "delivery.completed", { delivery_id: v.deliveryId });
     return { ok: true, message: "Delivered. Proof saved." };
   }, ["/deliveries", "/m", "/orders"]);
 }

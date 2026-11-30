@@ -388,6 +388,7 @@ export async function convertQuote(db: Executor, input: { quoteId: string; promi
 /** Cancel an order before anything is delivered: releases stock, cancels open job cards. Refunds are separate. */
 export async function cancelOrder(db: Executor, input: { orderId: string; reason: string }, actor: Actor) {
   if (input.reason.trim().length < 3) throw new UserError("Give a reason.");
+  void actor; // audit is written by the caller
   return db.transaction(async (tx) => {
     const [o] = await tx.select().from(orders).where(eq(orders.id, input.orderId)).for("update");
     if (!o) throw new UserError("Order not found.");

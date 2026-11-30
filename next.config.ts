@@ -27,7 +27,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  env: { RMS_BUILD: new Date().toISOString() },
+  env: { FMS_BUILD: new Date().toISOString() },
   experimental: { serverActions: { bodySizeLimit: "1mb" } },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

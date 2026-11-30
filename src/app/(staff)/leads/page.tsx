@@ -8,7 +8,7 @@ import { scopeBranch } from "@/lib/branch";
 import { formatINR } from "@/lib/money";
 import { fillTemplate, firstName, waLink } from "@/lib/phone";
 import { getSettings } from "@/lib/settings";
-import { fmtDateTime } from "@/lib/time";
+import { fmtDateTime, nowMs } from "@/lib/time";
 import { ActionForm, Field, SelectField, SubmitButton, TextField } from "@/components/form";
 import { DataTable, PageHeader, Section, SOURCE_LABEL, StatusBadge, TabLinks } from "@/components/kit";
 import { createLeadAction } from "@/actions/sales";
@@ -80,7 +80,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
                     <StatusBadge status={r.lead.stage} />
                   </td>
                   <td>{tab === "open" ? <StatusBadge status={r.band} label={`${r.score} ${r.band}`} /> : <span className="text-xs">{fmtDateTime(r.lead.createdAt)}</span>}</td>
-                  <td className={`text-xs ${r.lead.nextFollowUpAt && r.lead.nextFollowUpAt.getTime() < Date.now() ? "font-medium text-red-600" : ""}`}>{fmtDateTime(r.lead.nextFollowUpAt)}</td>
+                  <td className={`text-xs ${r.lead.nextFollowUpAt && r.lead.nextFollowUpAt.getTime() < nowMs() ? "font-medium text-red-600" : ""}`}>{fmtDateTime(r.lead.nextFollowUpAt)}</td>
                   <td>
                     {tab === "open" && (
                       <a

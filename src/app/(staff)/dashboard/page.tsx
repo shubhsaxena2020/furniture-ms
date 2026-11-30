@@ -7,7 +7,7 @@ import { requirePage } from "@/lib/auth";
 import { scopeBranch } from "@/lib/branch";
 import { can } from "@/lib/permissions";
 import { formatINR, formatINRCompact } from "@/lib/money";
-import { addDays, fmtDate, fmtDateTime, todayIST } from "@/lib/time";
+import { addDays, fmtDate, fmtDateTime, nowMs, todayIST } from "@/lib/time";
 import { BarChart } from "@/components/charts";
 import { DataTable, PageHeader, Section, StatCard, StatusBadge } from "@/components/kit";
 import * as stats from "@/server/stats";
@@ -101,7 +101,7 @@ export default async function Dashboard() {
                     </Link>
                     <span className="text-right text-xs">
                       <StatusBadge status={l.stage} />
-                      <span className={`mt-0.5 block ${l.next && l.next.getTime() < Date.now() - 3600_000 ? "text-red-600" : "text-muted-foreground"}`}>{fmtDateTime(l.next)}</span>
+                      <span className={`mt-0.5 block ${l.next && l.next.getTime() < nowMs() - 3600_000 ? "text-red-600" : "text-muted-foreground"}`}>{fmtDateTime(l.next)}</span>
                     </span>
                   </li>
                 ))}
