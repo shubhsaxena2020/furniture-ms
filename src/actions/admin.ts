@@ -15,7 +15,6 @@ import { isUniqueViolation } from "@/server/common";
 import { addProductImage, removeProductImage, saveBom, saveCategory, saveProduct, saveVariant } from "@/server/catalogue";
 import { approveExchange, createTicket, disposeExchange, proposeExchange, updateTicket } from "@/server/backoffice";
 import { opBranch } from "@/lib/branch";
-import { customers, exchanges } from "@/db/schema";
 
 const uuid = z.string().uuid();
 
@@ -252,27 +251,5 @@ export async function disposeExchangeAction(_: ActionState, fd: FormData): Promi
     await disposeExchange(db, { exchangeId: id, status, disposalValue: paise(fd.get("value"), "value") || undefined });
     await log("exchange.dispose", "exchange", id, { status });
     return { ok: true, message: "Updated." };
-  }, ["/exchange"]);
-}
-
-/** Used by the ticket/exchange forms to look up a customer by mobile. */
-export async function findCustomerAction(phone: string): Promise<ActionState> {
-  return act("customers.view", async ({ db }) => {
-    const p = normalizePhone(phone);
-    if (!p) throw new UserError("Enter a 10-digit mobile number.");
-    const [c] = await db.select({ id: customers.id, name: customers.name, phone: customers.phone }).from(customers).where(eq(customers.phone, p));
-    if (!c) throw new UserError("No customer with this number.");
-    return { ok: true, data: c };
-  });
-}
-
-export async function setLinkedOrderAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  return act("exchange.propose", async ({ db }) => {
-    const id = uuid.parse(fd.get("id"));
-    const orderId = uuid.parse(fd.get("orderId"));
-    const [ex] = await db.select().from(exchanges).where(eq(exchanges.id, id));
-    if (!ex || ex.paymentId) throw new UserError("Cannot relink this exchange.");
-    await db.update(exchanges).set({ orderId }).where(eq(exchanges.id, id));
-    return { ok: true, message: "Linked." };
   }, ["/exchange"]);
 }

@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
-import type { Executor } from "@/db";
+import { rowsOf, type Executor } from "@/db";
 import {
   branches, categories, customers, leadActivities, leads, locations, orderLines, orders, productVariants, products, quoteLines, quotes, stock,
   type LineKind, type LineSpecs,
@@ -395,6 +395,9 @@ export async function cancelOrder(db: Executor, input: { orderId: string; reason
     if (o.status === "cancelled") throw new UserError("Already cancelled.");
     const lines = await tx.select().from(orderLines).where(eq(orderLines.orderId, o.id));
     if (lines.some((l) => l.delivered > 0)) throw new UserError("Items were already delivered. Use a return instead.");
+    const issued = await tx.execute(sql`SELECT number FROM invoices WHERE order_id = ${o.id} AND status = 'issued' LIMIT 1`);
+    const [inv] = rowsOf<{ number: string }>(issued);
+    if (inv) throw new UserError(`Invoice ${inv.number} is issued for this order. Cancel the invoice first (accounts/owner), then the order.`);
     for (const l of lines) {
       if (l.kind === "stock" && l.reserved > 0 && l.locationId && l.variantId) {
         await releaseStock(tx, { locationId: l.locationId, variantId: l.variantId, qty: l.reserved, toDisplay: l.fromDisplay });

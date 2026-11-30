@@ -315,6 +315,27 @@ describe("delivery and proof of delivery", () => {
     await expect(saveImage(f.db, { bytes: Buffer.from("<svg></svg>"), kind: "pod_photo", refType: "x", refId: "x", userId: null })).rejects.toThrow(/JPEG, PNG or WebP/);
   });
 
+  it("an invoiced order cannot be cancelled until the invoice is cancelled", async () => {
+    const r = await freeVariant(1);
+    const o = await createOrder(f.db, { branchId: f.mrd.id, customerId: await newCustomer(), priceMode: "inclusive", lines: [{ kind: "stock", variantId: r.v.id, qty: 1, unitPrice: r.v.price, locationId: r.st.locationId }] }, f.actor, { unlimited: true });
+    const inv = await issueInvoice(f.db, { orderId: o.id }, f.actor);
+    await expect(cancelOrder(f.db, { orderId: o.id, reason: "Customer changed mind" }, f.actor)).rejects.toThrow(/Cancel the invoice first/);
+    await cancelInvoice(f.db, { invoiceId: inv.id, reason: "Order cancelled" });
+    await cancelOrder(f.db, { orderId: o.id, reason: "Customer changed mind" }, f.actor);
+    expect((await f.db.select().from(s.orders).where(eq(s.orders.id, o.id)))[0].status).toBe("cancelled");
+  });
+
+  it("pickup and service-visit trips carry the customer's contact and address", async () => {
+    const customerId = await newCustomer();
+    const ex = await proposeExchange(f.db, { branchId: f.mrd.id, customerId, item: "Old diwan", category: "bed", condition: "fair", ageYears: 9, offered: 150_000 }, f.actor);
+    await approveExchange(f.db, { exchangeId: ex.id, approvedValue: 150_000 }, f.actor);
+    const ds = await getSetting(f.db, "delivery");
+    const d = await scheduleDelivery(f.db, { exchangeId: ex.id, branchId: f.pnk.id, kind: "pickup", scheduledDate: todayIST(), slot: ds.slots[2] }, f.actor);
+    expect(d.contactName).toBe("Test Buyer");
+    expect(d.address).toContain("1 Test Lane");
+    expect(d.pincode).toBe("208002");
+  });
+
   it("custom pieces cannot leave before their job card is done; a failed trip keeps the reservation", async () => {
     const shoe = await f.product("CU-009");
     const [sv] = await f.db.select().from(s.productVariants).where(eq(s.productVariants.productId, shoe.id));

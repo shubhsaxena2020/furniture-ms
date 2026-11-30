@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { and, eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { deliveries, jobCards, orders, productVariants, purchases, users } from "@/db/schema";
 import { act, paise } from "@/lib/act";
 import { UserError, formObject, type ActionState } from "@/lib/action";
@@ -317,11 +317,4 @@ export async function uploadImageAction(input: { dataUrl: string; kind: "product
   } catch (e) {
     return toActionError(e);
   }
-}
-
-/** Driver/fitter list for planners (role filter). */
-export async function crewOptions() {
-  await requirePerm("deliveries.plan");
-  const db = await getDb();
-  return db.select({ id: users.id, name: users.name, role: users.role }).from(users).where(and(eq(users.active, true), inArray(users.role, ["delivery", "carpenter"])));
 }

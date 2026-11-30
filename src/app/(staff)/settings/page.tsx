@@ -6,7 +6,7 @@ import { getSettings, type SettingKey } from "@/lib/settings";
 import { ActionForm, Field, SubmitButton } from "@/components/form";
 import { DataTable, PageHeader, Section, TabLinks } from "@/components/kit";
 import { SettingsSection, type Meta } from "@/components/settings-section";
-import { saveCategoryAction, saveVehicleAction } from "@/actions/admin";
+import { resetSettingsAction, saveCategoryAction, saveVehicleAction } from "@/actions/admin";
 
 export const metadata = { title: "Settings" };
 
@@ -96,6 +96,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       {sec && (
         <Section title={sec.label} className="max-w-3xl">
           <SettingsSection k={sec.key} value={all[sec.key] as Record<string, unknown>} meta={META} />
+          <ActionForm action={resetSettingsAction} className="mt-4 border-t pt-3">
+            <input type="hidden" name="key" value={sec.key} />
+            <SubmitButton variant="ghost" size="sm">
+              Restore defaults for this section
+            </SubmitButton>
+          </ActionForm>
         </Section>
       )}
       {tab === "catalogue" && <CategoriesTab />}

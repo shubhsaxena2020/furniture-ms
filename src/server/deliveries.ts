@@ -78,6 +78,18 @@ export async function scheduleDelivery(db: Executor, input: ScheduleInput, actor
       }
       if ((input.collectAmount ?? 0) > o.total - o.paid) throw new UserError("Amount to collect is more than the balance due.");
     } else if (lines.length) throw new UserError("Items can only be delivered against an order.");
+    else if (input.ticketId || input.exchangeId) {
+      // Pickup of an old piece or a service visit: the crew needs the customer's name, phone and address.
+      const custId = input.ticketId
+        ? (await tx.select({ id: serviceTickets.customerId }).from(serviceTickets).where(eq(serviceTickets.id, input.ticketId)))[0]?.id
+        : (await tx.select({ id: exchanges.customerId }).from(exchanges).where(eq(exchanges.id, input.exchangeId!)))[0]?.id;
+      if (!custId) throw new UserError("Ticket or exchange not found.");
+      const [c] = await tx.select().from(customers).where(eq(customers.id, custId));
+      contactName = contactName || c.name;
+      contactPhone = contactPhone || c.phone;
+      address = address || [c.address, c.city].filter(Boolean).join(", ");
+      pincode = pincode || c.pincode;
+    }
     if (!branchId) throw new UserError("Choose a branch.");
     if (input.vehicleId) {
       const [v] = await tx.select({ id: vehicles.id }).from(vehicles).where(and(eq(vehicles.id, input.vehicleId), eq(vehicles.active, true)));
