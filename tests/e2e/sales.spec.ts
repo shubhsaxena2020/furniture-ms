@@ -100,6 +100,7 @@ test("lead: add, log a call, score shown, create a quotation from it", async ({ 
   await page.getByLabel("Source", { exact: true }).selectOption("instagram");
   await page.getByLabel("Interest (free text)").fill("King bed with storage");
   await page.getByTestId("save-lead").click();
+  await expect(page.getByText("Lead added.").first()).toBeVisible();
   await page.goto(`/leads?q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
   await page.getByLabel("What happened").selectOption("call");
