@@ -23,7 +23,7 @@ export function PageHeader({ title, description, actions, back }: { title: strin
 
 export function Section({ title, description, actions, children, className, bodyClassName, id }: { title?: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; className?: string; bodyClassName?: string; id?: string }) {
   return (
-    <section id={id} className={cn("rounded-xl border bg-white shadow-xs", className)}>
+    <section id={id} className={cn("min-w-0 rounded-xl border bg-white shadow-xs", className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
           <div className="min-w-0">

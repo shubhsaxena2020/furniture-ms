@@ -139,9 +139,9 @@ d("real Postgres concurrency", () => {
     const [v] = await f.db.select().from(schema.productVariants).where(eq(schema.productVariants.sku, "CU-002-01"));
     const body = { external_ref: `WEB-RACE-${Date.now()}`, customer: { name: "Web Race", phone: "9004999999" }, lines: [{ sku: v.sku, qty: 1 }] };
     const res = await Promise.allSettled(Array.from({ length: 6 }, () => apiCreateOrder(f.db, body)));
-    const ok = res.filter((r): r is PromiseFulfilledResult<{ status: number; body: unknown }> => r.status === "fulfilled");
+    const ok = res.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
     expect(ok.length).toBeGreaterThanOrEqual(1);
-    expect(new Set(ok.map((r) => (r.value.body as { id: string }).id)).size).toBe(1);
+    expect(new Set(ok.map((r) => (r.body as { id: string }).id)).size).toBe(1);
     const orders = await f.db.select().from(schema.orders).where(eq(schema.orders.externalRef, body.external_ref));
     expect(orders).toHaveLength(1);
   });

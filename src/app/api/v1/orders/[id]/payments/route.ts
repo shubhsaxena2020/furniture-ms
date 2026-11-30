@@ -12,7 +12,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const { id } = await params;
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new ApiError(404, "not_found", "Order not found.");
     const { raw, data } = await readJson(req);
-    return idempotent(req, ctx, raw, async () => ({ status: 201, body: await apiPayment(ctx.db, id, Body.parse(data)) }));
+    return await idempotent(req, ctx, raw, async () => ({ status: 201, body: await apiPayment(ctx.db, id, Body.parse(data)) }));
   } catch (e) {
     return errorResponse(e);
   }

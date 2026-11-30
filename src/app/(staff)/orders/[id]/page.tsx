@@ -120,7 +120,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               </ul>
             )}
             {active && toSchedule.length > 0 && can(user.role, "deliveries.plan") && (
-              <ActionForm action={scheduleDeliveryAction} className="grid gap-3 rounded-lg border bg-stone-50 p-3" resetOnSuccess>
+              <ActionForm key={`trip-${due}-${trips.length}`} action={scheduleDeliveryAction} className="grid gap-3 rounded-lg border bg-stone-50 p-3" resetOnSuccess>
                 <p className="text-sm font-medium">Schedule a trip</p>
                 <input type="hidden" name="orderId" value={o.id} />
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -166,7 +166,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </ul>
             {active && due > 0 && can(user.role, "payments.receive") && (
               <div className="mt-3 grid gap-4 border-t pt-3 sm:grid-cols-[1fr_auto]">
-                <ActionForm action={receivePaymentAction} className="grid gap-2 sm:grid-cols-2" resetOnSuccess>
+                <ActionForm key={`pay-${due}`} action={receivePaymentAction} className="grid gap-2 sm:grid-cols-2" resetOnSuccess>
                   <input type="hidden" name="orderId" value={o.id} />
                   <input type="hidden" name="idemKey" value={idem()} />
                   <Field label="Amount ₹" name="amount" inputMode="decimal" defaultValue={String(due / 100)} required />

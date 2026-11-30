@@ -290,6 +290,9 @@ describe("delivery and proof of delivery", () => {
     await expect(scheduleDelivery(f.db, { orderId: o.id, kind: "delivery", scheduledDate: todayIST(), slot: ds.slots[0], lines: [{ orderLineId: line.id, qty: 2 }] }, f.actor)).rejects.toThrow(/left to schedule/);
     const d = await scheduleDelivery(f.db, { orderId: o.id, kind: "installation", scheduledDate: todayIST(), slot: ds.slots[0], collectAmount: o.total, lines: [{ orderLineId: line.id, qty: 1 }] }, f.actor);
     expect(d.number).toMatch(/-DL\//);
+    // Regression: the crew needs a contact; it defaults to the order's customer.
+    expect(d.contactName).toBe("Test Buyer");
+    expect(d.contactPhone).toMatch(/^9\d{9}$/);
     expect((await dispatchBlockers(f.db, d.id)).join(" ")).toMatch(/invoice/);
     const inv = await issueInvoice(f.db, { orderId: o.id }, f.actor);
     expect(inv.ewayRequired).toBe(true);

@@ -55,7 +55,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
             <form className="mb-3 flex flex-wrap gap-2">
               <input type="hidden" name="tab" value={tab} />
               <input name="q" defaultValue={term} placeholder="Name, mobile or interest" className="h-9 w-full max-w-xs rounded-lg border px-3 text-sm" aria-label="Search leads" />
-              <select name="source" defaultValue={src ?? ""} className="h-9 rounded-lg border px-2 text-sm" aria-label="Source">
+              <select name="source" defaultValue={src ?? ""} className="h-9 rounded-lg border px-2 text-sm" aria-label="Filter by source">
                 <option value="">All sources</option>
                 {LEAD_SOURCES.map((s) => (
                   <option key={s} value={s}>

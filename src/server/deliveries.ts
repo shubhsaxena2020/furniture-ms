@@ -1,6 +1,6 @@
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Executor } from "@/db";
-import { deliveries, deliveryLines, exchanges, invoices, jobCards, orderLines, orders, serviceTickets, vehicles, type PayMode } from "@/db/schema";
+import { customers, deliveries, deliveryLines, exchanges, invoices, jobCards, orderLines, orders, serviceTickets, vehicles, type PayMode } from "@/db/schema";
 import { UserError } from "@/lib/errors";
 import { normalizePhone } from "@/lib/phone";
 import { getSetting } from "@/lib/settings";
@@ -55,6 +55,8 @@ export async function scheduleDelivery(db: Executor, input: ScheduleInput, actor
     let branchId = input.branchId;
     let address = input.address ?? "";
     let pincode = input.pincode ?? "";
+    let contactName = input.contactName ?? "";
+    let contactPhone = phone ?? "";
     const lines = (input.lines ?? []).filter((l) => l.qty > 0);
     if (input.orderId) {
       const [o] = await tx.select().from(orders).where(eq(orders.id, input.orderId)).for("update");
@@ -63,6 +65,10 @@ export async function scheduleDelivery(db: Executor, input: ScheduleInput, actor
       branchId = branchId ?? o.branchId;
       address = address || o.deliveryAddress;
       pincode = pincode || o.deliveryPincode;
+      // The crew needs someone to call: default to the customer on the order.
+      const [c] = await tx.select({ name: customers.name, phone: customers.phone }).from(customers).where(eq(customers.id, o.customerId));
+      contactName = contactName || c?.name || "";
+      contactPhone = contactPhone || c?.phone || "";
       if ((input.kind === "delivery" || input.kind === "installation") && !lines.length) throw new UserError("Choose the items to deliver.");
       const remaining = await remainingToSchedule(tx, o.id);
       for (const l of lines) {
@@ -104,8 +110,8 @@ export async function scheduleDelivery(db: Executor, input: ScheduleInput, actor
         crew: input.crew ?? [],
         address,
         pincode,
-        contactName: input.contactName ?? "",
-        contactPhone: phone ?? "",
+        contactName,
+        contactPhone,
         collectAmount: input.collectAmount ?? 0,
         notes: input.notes ?? "",
         createdBy: actor.userId,
