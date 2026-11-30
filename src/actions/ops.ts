@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { and, eq, inArray } from "drizzle-orm";
-import { deliveries, jobCards, orders, purchases, users } from "@/db/schema";
+import { deliveries, jobCards, orders, productVariants, purchases, users } from "@/db/schema";
 import { act, paise } from "@/lib/act";
 import { UserError, formObject, type ActionState } from "@/lib/action";
 import { can } from "@/lib/permissions";
@@ -61,9 +61,11 @@ export async function assignJobAction(_: ActionState, fd: FormData): Promise<Act
 
 export async function newJobCardAction(_: ActionState, fd: FormData): Promise<ActionState> {
   return act("workshop.manage", async ({ db, user, actor, log }) => {
-    const v = z.object({ productId: uuid, variantId: uuid.optional().or(z.literal("")), qty: z.coerce.number().int().min(1).max(50), locationId: uuid, promisedDate: z.string().optional().default("") }).parse(formObject(fd));
+    const v = z.object({ variantId: uuid, qty: z.coerce.number().int().min(1).max(50), locationId: uuid, promisedDate: z.string().optional().default("") }).parse(formObject(fd));
+    const [variant] = await db.select({ productId: productVariants.productId }).from(productVariants).where(eq(productVariants.id, v.variantId));
+    if (!variant) throw new UserError("Unknown product.");
     const jc = await db.transaction(async (tx) =>
-      createJobCard(tx, { branchId: await opBranch(db, user), productId: v.productId, variantId: v.variantId || null, title: String(fd.get("title") || "Production for stock"), specs: {}, qty: v.qty, forStock: true, stockLocationId: v.locationId, promisedDate: v.promisedDate || null }, actor),
+      createJobCard(tx, { branchId: await opBranch(db, user), productId: variant.productId, variantId: v.variantId, title: String(fd.get("title") || "Production for stock"), specs: {}, qty: v.qty, forStock: true, stockLocationId: v.locationId, promisedDate: v.promisedDate || null }, actor),
     );
     await log("job.create", "job", jc.id, { forStock: true });
     return { ok: true, message: `Job card ${jc.number} created.`, data: { id: jc.id } };

@@ -1,6 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { apiKeys, API_SCOPES, commissionPayouts, ROLES, users, vehicles, type ApiScope } from "@/db/schema";
@@ -8,20 +9,21 @@ import { act, paise } from "@/lib/act";
 import { UserError, formObject, type ActionState } from "@/lib/action";
 import { invalidateSessionCache } from "@/lib/auth";
 import { normalizePhone } from "@/lib/phone";
-import { DEFAULT_SETTINGS, getSetting, saveSetting, SETTINGS_SCHEMAS, type SettingKey } from "@/lib/settings";
+import { DEFAULT_SETTINGS, saveSetting, SETTINGS_SCHEMAS, type SettingKey } from "@/lib/settings";
 import { newApiKey } from "@/lib/sign";
 import { isUniqueViolation } from "@/server/common";
 import { addProductImage, removeProductImage, saveBom, saveCategory, saveProduct, saveVariant } from "@/server/catalogue";
 import { approveExchange, createTicket, disposeExchange, proposeExchange, updateTicket } from "@/server/backoffice";
 import { opBranch } from "@/lib/branch";
-import { customers, exchanges, serviceTickets } from "@/db/schema";
+import { customers, exchanges } from "@/db/schema";
 
 const uuid = z.string().uuid();
 
 /* ───────────── Catalogue ───────────── */
 
 export async function saveProductAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  return act("catalogue.edit", async ({ db, log }) => {
+  let createdId = "";
+  const res = await act("catalogue.edit", async ({ db, log }) => {
     const o = formObject(fd);
     const specs = String(o.specs ?? "")
       .split("\n")
@@ -33,8 +35,11 @@ export async function saveProductAction(_: ActionState, fd: FormData): Promise<A
       .parse(o);
     const p = await saveProduct(db, { ...v, id: v.id || undefined, specs, published: o.published === "on", active: o.active !== "off" });
     await log(v.id ? "product.update" : "product.create", "product", p.id, { code: p.code });
+    if (!v.id) createdId = p.id;
     return { ok: true, message: "Product saved.", data: { id: p.id } };
   }, ["/catalogue"]);
+  if (createdId) redirect(`/catalogue/${createdId}`);
+  return res;
 }
 
 export async function saveVariantAction(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -270,15 +275,4 @@ export async function setLinkedOrderAction(_: ActionState, fd: FormData): Promis
     await db.update(exchanges).set({ orderId }).where(eq(exchanges.id, id));
     return { ok: true, message: "Linked." };
   }, ["/exchange"]);
-}
-
-export async function ticketChargeInfo(id: string) {
-  return act("service.view", async ({ db }) => {
-    const [t] = await db.select().from(serviceTickets).where(eq(serviceTickets.id, id));
-    return { ok: true, data: t };
-  });
-}
-
-export async function settingsSnapshot(key: SettingKey) {
-  return act("settings.manage", async ({ db }) => ({ ok: true, data: await getSetting(db, key) }));
 }
