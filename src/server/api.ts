@@ -1,12 +1,14 @@
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
+import { after } from "next/server";
 import { z } from "zod";
 import type { Executor } from "@/db";
-import { branches, categories, deliveries, invoices, locations, orderLines, orders, payments, productVariants, products, stock } from "@/db/schema";
+import { branches, categories, deliveries, invoices, leads, locations, orderLines, orders, payments, productVariants, products, stock } from "@/db/schema";
 import { ApiError } from "@/lib/api";
 import { getSetting } from "@/lib/settings";
 import { signWebhook } from "@/lib/sign";
 import { addDays, todayIST } from "@/lib/time";
-import { upsertCustomer, createLead } from "./backoffice";
+import { addLeadActivity, upsertCustomer, createLead } from "./backoffice";
+import { normalizePhone } from "@/lib/phone";
 import { receivePayment } from "./money";
 import { cancelOrder, createOrder, pickLocation, type DocLineInput } from "./sales";
 import { isUniqueViolation } from "./common";
@@ -160,7 +162,7 @@ export async function apiCreateOrder(db: Executor, body: z.infer<typeof OrderBod
   if (body.payment) {
     await receivePayment(db, { orderId: order.id, amount: Math.min(body.payment.amount, order.total), mode: body.payment.mode, reference: body.payment.reference, note: "Website payment", idemKey: `api:${order.id}:${body.payment.reference}`.slice(0, 100) }, API_ACTOR);
   }
-  void emitWebhook(db, "order.created", { order_id: order.id, number: order.number, external_ref: body.external_ref });
+  await emitWebhook(db, "order.created", { order_id: order.id, number: order.number, external_ref: body.external_ref });
   return { status: 201, body: await orderView(db, order.id) };
 }
 
@@ -199,27 +201,54 @@ export async function apiCancel(db: Executor, orderId: string, reason: string) {
   const [o] = await db.select({ id: orders.id }).from(orders).where(eq(orders.id, orderId));
   if (!o) throw new ApiError(404, "not_found", "Order not found.");
   await cancelOrder(db, { orderId, reason: reason || "Cancelled on website" }, API_ACTOR);
-  void emitWebhook(db, "order.status_changed", { order_id: orderId, status: "cancelled" });
+  await emitWebhook(db, "order.status_changed", { order_id: orderId, status: "cancelled" });
   return orderView(db, orderId);
 }
 
 export const LeadBody = z.object({ name: z.string().trim().min(2).max(80), phone: z.string().min(10).max(16), source: z.enum(["website", "instagram", "whatsapp", "other"]).default("website"), interest: z.string().max(200).optional(), budget: z.number().int().min(0).optional(), needed_by: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), external_ref: z.string().max(64).optional() });
 
-export async function apiLead(db: Executor, body: z.infer<typeof LeadBody>) {
+/**
+ * Website / Instagram enquiry. A number can have only one open lead, so a repeat enquiry (a second
+ * product, a custom-size request, an abandoned checkout) is added to that lead as a note and flagged
+ * for follow-up today, instead of being rejected.
+ */
+export async function apiLead(db: Executor, body: z.infer<typeof LeadBody>): Promise<{ id: string; stage: string; existing: boolean }> {
+  const phone = normalizePhone(body.phone);
+  if (phone) {
+    const [open] = await db.select({ id: leads.id, stage: leads.stage }).from(leads).where(and(eq(leads.phone, phone), inArray(leads.stage, ["new", "contacted", "visited", "quoted", "negotiation"]))).limit(1);
+    if (open) {
+      const note = `Again via ${body.source}${body.interest ? `: ${body.interest}` : ""}${body.budget ? ` (budget ₹${Math.round(body.budget / 100).toLocaleString("en-IN")})` : ""}`;
+      await addLeadActivity(db, { leadId: open.id, kind: "note", note, nextFollowUpAt: new Date() }, API_ACTOR);
+      return { id: open.id, stage: open.stage, existing: true };
+    }
+  }
   const [b] = await db.select({ id: branches.id }).from(branches).where(eq(branches.active, true)).orderBy(asc(branches.createdAt)).limit(1);
   const l = await createLead(db, { branchId: b.id, name: body.name, phone: body.phone, source: body.source, interest: body.interest, budget: body.budget, neededBy: body.needed_by ?? null, externalRef: body.external_ref ?? null, ownerId: null }, API_ACTOR);
-  return { id: l.id, stage: l.stage };
+  return { id: l.id, stage: l.stage, existing: false };
 }
 
-/** Fire-and-forget signed webhook to the website (Settings → Website API). One retry. */
+/**
+ * Signed webhook to the website (Settings → Website API). The URL is read now (inside the caller's
+ * transaction or request); the HTTP call runs after the response via next/server `after()`, so a
+ * serverless function is not frozen mid-send. Outside a request (tests, scripts) it is sent inline.
+ * One retry; never throws.
+ */
 export async function emitWebhook(db: Executor, event: string, data: Record<string, unknown>) {
   try {
     const { webhookUrl } = await getSetting(db, "api");
     if (!webhookUrl) return;
     const body = JSON.stringify({ event, data, sent_at: new Date().toISOString() });
-    for (let i = 0; i < 2; i++) {
-      const r = await fetch(webhookUrl, { method: "POST", headers: { "content-type": "application/json", "x-signature": signWebhook(body), "x-event": event }, body, signal: AbortSignal.timeout(5000) }).catch(() => null);
-      if (r?.ok) return;
+    const send = async () => {
+      for (let i = 0; i < 2; i++) {
+        const r = await fetch(webhookUrl, { method: "POST", headers: { "content-type": "application/json", "x-signature": signWebhook(body), "x-event": event }, body, signal: AbortSignal.timeout(5000) }).catch(() => null);
+        if (r?.ok) return;
+      }
+      console.error("webhook not delivered", event);
+    };
+    try {
+      after(send);
+    } catch {
+      await send();
     }
   } catch {
     console.error("webhook failed", event);

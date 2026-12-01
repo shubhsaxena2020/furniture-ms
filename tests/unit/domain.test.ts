@@ -8,7 +8,7 @@ import { scheduleDelivery, dispatchDelivery, completeDelivery, dispatchBlockers,
 import { adjustStock, setDisplay, createTransfer, receiveTransfer, reserveStock } from "@/server/stock";
 import { createPurchase, receivePurchase, createTicket, proposeExchange, approveExchange, createLead, addLeadActivity, upsertCustomer, supplierDue, paySupplier } from "@/server/backoffice";
 import { saveImage } from "@/server/catalogue";
-import { apiCreateOrder, listProducts, stockForSkus } from "@/server/api";
+import { apiCreateOrder, apiLead, listProducts, stockForSkus } from "@/server/api";
 import { askData, deadStockAdvice, priceAdvice, scoredLeads, workshopDelays } from "@/server/ai";
 import { getSetting, saveSetting } from "@/lib/settings";
 import { addDays, todayIST } from "@/lib/time";
@@ -370,6 +370,17 @@ describe("after-sales, CRM and AI on live data", () => {
     await expect(addLeadActivity(f.db, { leadId: l.id, kind: "note", note: "x", stage: "lost" }, f.actor)).rejects.toThrow(/why/);
     const scored = await scoredLeads(f.db, null);
     expect(scored.find((x) => x.lead.id === l.id)?.score).toBeGreaterThan(0);
+  });
+
+  it("API: a repeat website enquiry from a number with an open lead is added to that lead", async () => {
+    const phone = `9004${String(Math.floor(Math.random() * 1e6)).padStart(6, "0")}`;
+    const first = await apiLead(f.db, { name: "Web Lead", phone, source: "website", interest: "Custom size quote: bed 70 in" });
+    expect(first.existing).toBe(false);
+    const again = await apiLead(f.db, { name: "Web Lead", phone: `+91 ${phone}`, source: "instagram", interest: "Abandoned cart: 1 × sofa", budget: 3_299_900 });
+    expect(again).toMatchObject({ id: first.id, existing: true });
+    const notes = await f.db.select().from(s.leadActivities).where(eq(s.leadActivities.leadId, first.id));
+    expect(notes.some((n) => /Again via instagram: Abandoned cart: 1 × sofa \(budget ₹32,999\)/.test(n.note))).toBe(true);
+    expect((await f.db.select().from(s.leads).where(eq(s.leads.phone, phone))).length).toBe(1);
   });
 
   it("API: website order reserves stock, is idempotent by external_ref, and reports out of stock", async () => {
