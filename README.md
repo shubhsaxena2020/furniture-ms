@@ -120,12 +120,12 @@ There is **no in-memory fallback**: without a database the data layer refuses to
 
 ## Database
 
-- **Now (interim):** a free **Prisma Postgres** created with `npx create-db` (Singapore, the nearest region offered), migrated and seeded. **It is deleted on 4 Dec 2026, 00:56 IST (the night of 3 Dec) unless claimed.** The claim link is `CLAIM_URL` in the git-ignored `.env.db` in this folder (free Prisma account, no card).
+- **Now (interim):** a free **Prisma Postgres** created with `npx create-db` (Singapore, the nearest region offered), migrated and seeded. **Claimed on 3 Dec 2026** into the owner's free Prisma workspace (console.prisma.io), so it is no longer deleted. Free plan limits: 200K operations and 2 GiB storage per month.
 - **Target:** Supabase in Mumbai (owner step 1). Pooled URL for the app, direct URL for migrations, SSL enforced, RLS enabled on every table with no policies **and** all privileges revoked from Supabase's `anon`/`authenticated` roles after every migration, so the Supabase Data API exposes nothing.
 
 ## What the owner must do
 
-1. **Before 3 Dec 2026 midnight**: either claim the interim database (open `CLAIM_URL` from `.env.db`, free) **or** create Supabase:
+1. **Done 3 Dec 2026: the interim database is claimed** (free Prisma workspace). Moving to Supabase later is optional:
    Vercel dashboard → project **furniture-ms** → **Storage** → **Create Database** → **Supabase** → region **Mumbai (ap-south-1)** → plan **Free** → environments: Production → **Create / Connect**. Then run from this folder:
    ```bash
    bash scripts/switch-to-supabase.sh
