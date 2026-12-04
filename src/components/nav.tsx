@@ -74,7 +74,7 @@ function Links({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => voi
         ))}
         {more.length > 0 && (
           <details open={moreActive} className="group">
-            <summary className="flex cursor-pointer list-none items-center gap-1 px-2 pb-1.5 text-[11px] font-medium tracking-[0.06em] text-stone-400 uppercase [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-6 cursor-pointer list-none items-center gap-1 px-2 pb-1.5 text-[11px] font-medium tracking-[0.06em] text-stone-400 uppercase [&::-webkit-details-marker]:hidden">
               More ({more.length})
               <ChevronRight className="size-3 transition-transform group-open:rotate-90" aria-hidden />
             </summary>

@@ -37,7 +37,7 @@ export function BomEditor({ productId, materials, variants, initial, canEdit }: 
   }
   return (
     <div>
-      <div className="overflow-x-auto">
+      <div tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b text-left text-xs text-muted-foreground">

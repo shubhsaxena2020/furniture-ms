@@ -84,7 +84,7 @@ export default async function Staff() {
                     <td className="text-xs">{fmtDateTime(p.lastLoginAt)}</td>
                     <td>
                       <details>
-                        <summary className="cursor-pointer text-xs underline">Edit</summary>
+                        <summary className="min-h-6 cursor-pointer text-xs underline">Edit</summary>
                         <StaffForm p={p} branches={brs} />
                       </details>
                     </td>

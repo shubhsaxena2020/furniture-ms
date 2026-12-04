@@ -94,7 +94,7 @@ async function Suppliers({ canManage, canPay }: { canManage: boolean; canPay: bo
                 <td>
                   {canPay && due > 0 && (
                     <details>
-                      <summary className="cursor-pointer text-xs underline">Pay</summary>
+                      <summary className="min-h-6 cursor-pointer text-xs underline">Pay</summary>
                       <ActionForm action={paySupplierAction} className="mt-2 grid min-w-[200px] gap-1.5">
                         <input type="hidden" name="supplierId" value={s.id} />
                         <Field label="Amount ₹" name="amount" defaultValue={String(due / 100)} />

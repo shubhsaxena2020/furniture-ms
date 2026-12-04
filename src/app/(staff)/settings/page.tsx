@@ -125,7 +125,7 @@ async function CategoriesTab() {
               <td>{c.warrantyMonths} months</td>
               <td>
                 <details>
-                  <summary className="cursor-pointer text-xs underline">Edit</summary>
+                  <summary className="min-h-6 cursor-pointer text-xs underline">Edit</summary>
                   <ActionForm action={saveCategoryAction} className="mt-2 grid min-w-[200px] gap-1.5">
                     <input type="hidden" name="id" value={c.id} />
                     <Field label="Name" name="name" defaultValue={c.name} />
@@ -200,7 +200,7 @@ async function PlacesTab() {
               <td className="text-xs">{v.capacityNote}</td>
               <td>
                 <details>
-                  <summary className="cursor-pointer text-xs underline">Edit</summary>
+                  <summary className="min-h-6 cursor-pointer text-xs underline">Edit</summary>
                   <ActionForm action={saveVehicleAction} className="mt-2 grid gap-1.5">
                     <input type="hidden" name="id" value={v.id} />
                     <Field label="Name" name="name" defaultValue={v.name} />

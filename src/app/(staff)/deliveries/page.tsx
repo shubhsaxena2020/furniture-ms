@@ -43,7 +43,7 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
         <StatCard label="Delivered on scheduled day (30 d)" value={`${ot.onSchedulePct}%`} />
         <StatCard label="Ready orders without a trip" value={ready.length} tone={ready.length ? "warn" : "default"} />
       </div>
-      <nav className="mb-4 flex gap-1 overflow-x-auto" aria-label="Days">
+      <nav tabIndex={0} className="mb-4 flex gap-1 overflow-x-auto" aria-label="Days">
         {days.map((d) => (
           <Link key={d} href={`/deliveries?date=${d}`} className={`shrink-0 rounded-lg border px-3 py-1.5 text-sm ${d === date ? "border-[var(--brand)] bg-[var(--brand)] text-white" : "bg-white"}`}>
             {d === today ? "Today" : `${WEEKDAYS[weekday(d)]} ${Number(d.slice(8))}`}

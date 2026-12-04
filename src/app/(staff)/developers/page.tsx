@@ -68,7 +68,7 @@ export default async function Developers() {
             </ul>
           </Section>
           <Section title="Example">
-            <pre className="overflow-x-auto rounded-lg bg-stone-950 p-3 text-xs text-stone-100">{`curl -s ${base}/api/v1/products?category=beds&limit=5 \
+            <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-stone-950 p-3 text-xs text-stone-100">{`curl -s ${base}/api/v1/products?category=beds&limit=5 \
   -H "Authorization: Bearer $FMS_KEY"
 
 curl -s -X POST ${base}/api/v1/orders \

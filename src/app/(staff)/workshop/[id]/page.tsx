@@ -63,9 +63,9 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           </Link>
         }
       />
-      <ol className="mb-4 flex gap-1 overflow-x-auto" aria-label="Stages">
+      <ol tabIndex={0} className="mb-4 flex gap-1 overflow-x-auto" aria-label="Stages">
         {workshop.stages.map((s, i) => (
-          <li key={s.id} className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium ${i < idx || j.status === "done" ? "bg-emerald-100 text-emerald-800" : i === idx ? "bg-[var(--brand)] text-white" : "bg-stone-100 text-stone-500"}`} aria-current={i === idx ? "step" : undefined}>
+          <li key={s.id} className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium ${i < idx || j.status === "done" ? "bg-emerald-100 text-emerald-800" : i === idx ? "bg-[var(--brand)] text-white" : "bg-stone-100 text-stone-600"}`} aria-current={i === idx ? "step" : undefined}>
             {s.name}
           </li>
         ))}

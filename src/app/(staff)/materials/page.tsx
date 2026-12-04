@@ -57,7 +57,7 @@ export default async function Materials({ searchParams }: { searchParams: Promis
                 <td>
                   {manage && (
                     <details>
-                      <summary className="cursor-pointer text-xs underline">Adjust</summary>
+                      <summary className="min-h-6 cursor-pointer text-xs underline">Adjust</summary>
                       <ActionForm action={adjustMaterialAction} className="mt-2 grid min-w-[220px] gap-1.5">
                         <input type="hidden" name="materialId" value={m.id} />
                         <SelectField label="Store" name="locationId" defaultValue={locs.find((l) => l.kind === "workshop")?.id} options={locs.map((l) => ({ value: l.id, label: l.name }))} />

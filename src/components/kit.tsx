@@ -142,7 +142,7 @@ export function DataTable({ head, children, empty, className }: { head: React.Re
   const rows = Array.isArray(children) ? children.flat().filter(Boolean) : children;
   const isEmpty = Array.isArray(rows) && rows.length === 0;
   return (
-    <div className={cn("overflow-x-auto", className)}>
+    <div tabIndex={0} className={cn("overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring", className)}>
       <table className="w-full min-w-[560px] text-sm">
         <thead>
           <tr className="border-b text-left text-xs text-muted-foreground">
@@ -163,7 +163,7 @@ export function DataTable({ head, children, empty, className }: { head: React.Re
 /** Tab-like links (server rendered; keeps state in the URL). */
 export function TabLinks({ tabs, active }: { tabs: { key: string; label: string; href: string; count?: number }[]; active: string }) {
   return (
-    <nav className="mb-4 flex gap-1 overflow-x-auto border-b" aria-label="Sections">
+    <nav tabIndex={0} className="mb-4 flex gap-1 overflow-x-auto border-b" aria-label="Sections">
       {tabs.map((t) => (
         <Link key={t.key} href={t.href} aria-current={t.key === active ? "page" : undefined} className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap", t.key === active ? "border-[var(--brand)] text-stone-900" : "border-transparent text-muted-foreground hover:text-stone-900")}>
           {t.label}

@@ -10,7 +10,7 @@ export function specText(s: L["specs"]) {
 /** Line table shared by quotations, orders and printouts. */
 export function DocLines({ lines, extra }: { lines: L[]; extra?: (l: L) => React.ReactNode }) {
   return (
-    <div className="overflow-x-auto">
+    <div tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring">
       <table className="w-full min-w-[640px] text-sm" data-testid="doc-lines">
         <thead>
           <tr className="border-b text-left text-xs text-muted-foreground">

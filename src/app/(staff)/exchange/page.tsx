@@ -76,7 +76,7 @@ export default async function Exchange({ searchParams }: { searchParams: Promise
                   {x.status === "approved" && x.orderId && !x.paymentId && can(user.role, "payments.receive") && <InlineAction action={exchangeCreditAction} fields={{ id: x.id }} label="Apply credit" />}
                   {x.status === "approved" && !x.pickupDeliveryId && can(user.role, "deliveries.plan") && (
                     <details className="mt-1">
-                      <summary className="cursor-pointer text-xs underline">Schedule pickup</summary>
+                      <summary className="min-h-6 cursor-pointer text-xs underline">Schedule pickup</summary>
                       <ActionForm action={scheduleDeliveryAction} className="mt-1 grid gap-1">
                         <input type="hidden" name="kind" value="pickup" />
                         <input type="hidden" name="exchangeId" value={x.id} />

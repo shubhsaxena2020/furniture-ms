@@ -97,7 +97,7 @@ async function ByLocation({ q, loc, locs, manage }: { q: string; loc: string; lo
               <td>
                 {manage && (
                   <details>
-                    <summary className="cursor-pointer text-xs underline">Change</summary>
+                    <summary className="min-h-6 cursor-pointer text-xs underline">Change</summary>
                     <div className="mt-2 grid min-w-[240px] gap-2">
                       <ActionForm action={adjustStockAction} className="grid gap-1.5">
                         <input type="hidden" name="locationId" value={r.s.locationId} />
