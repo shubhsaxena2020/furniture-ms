@@ -95,7 +95,7 @@ function Brand({ name, tagline }: { name: string; tagline: string }) {
       </span>
       <div className="min-w-0 leading-tight">
         <p className="truncate text-sm font-semibold text-white">{name}</p>
-        <p className="truncate text-[11px] text-stone-500">{tagline}</p>
+        <p className="truncate text-[11px] text-stone-400">{tagline}</p>
       </div>
     </div>
   );
