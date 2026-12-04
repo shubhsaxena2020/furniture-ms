@@ -16,7 +16,7 @@ export function quickActionsFor(role: Role): QuickAction[] {
   return all.filter((a) => a.show).map((a) => ({ id: a.id, label: a.label, href: a.href, key: a.key }));
 }
 
-export type StakeFigures = { openLeads?: number; dueAmount?: number; dueOrders?: number; jobsDue?: number };
+export type StakeFigures = { openLeads?: number; leadsMineOnly?: boolean; dueAmount?: number; dueOrders?: number; jobsDue?: number };
 
 /**
  * The concrete number behind a CTA, shown on hover/focus. Returns null when we have no real figure
@@ -27,7 +27,7 @@ export function ctaStake(actionId: string, f: StakeFigures, money: (paise: numbe
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   switch (actionId) {
     case "new-quote":
-      return f.openLeads && f.openLeads > 0 ? `${plural(f.openLeads, "enquiry", "enquiries")} open` : null;
+      return f.openLeads && f.openLeads > 0 ? (f.leadsMineOnly ? `${f.openLeads} of your enquiries open` : `${plural(f.openLeads, "enquiry", "enquiries")} open`) : null;
     case "receive-payment":
       return f.dueAmount && f.dueAmount > 0 ? `${money(f.dueAmount)} due${f.dueOrders ? ` on ${plural(f.dueOrders, "order", "orders")}` : ""}` : null;
     case "workshop":

@@ -248,7 +248,8 @@ test.describe("staff shell keyboard flows", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await login(page, "owner");
     await page.goto("/dashboard");
-    const d = await page.evaluate(() => getComputedStyle(document.querySelector("main details summary svg") ?? document.body).transitionDuration);
+    await expect(page.locator("main details summary svg").first()).toBeAttached();
+    const d = await page.evaluate(() => getComputedStyle(document.querySelector("main details summary svg")!).transitionDuration);
     expect(Math.max(...d.split(",").map((x) => parseFloat(x)))).toBeLessThan(0.01);
   });
 });

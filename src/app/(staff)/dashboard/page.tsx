@@ -57,6 +57,7 @@ export default async function Dashboard() {
         primary.id,
         {
           openLeads: can(user.role, "leads.manage") ? Number(openLeadRows[0]?.n ?? 0) : undefined,
+          leadsMineOnly: Boolean(mine),
           dueAmount: showMoney ? month.outstanding : undefined,
           dueOrders: showMoney ? month.outstandingCount : undefined,
           jobsDue: can(user.role, "workshop.view") ? Number(jobsDueRows[0]?.n ?? 0) : undefined,

@@ -275,6 +275,7 @@ describe("dashboard CTA stake", () => {
   it("shows the real figure for quotes, dues and jobs", () => {
     expect(ctaStake("new-quote", { openLeads: 3 }, formatINRCompact)).toBe("3 enquiries open");
     expect(ctaStake("new-quote", { openLeads: 1 }, formatINRCompact)).toBe("1 enquiry open");
+    expect(ctaStake("new-quote", { openLeads: 3, leadsMineOnly: true }, formatINRCompact)).toBe("3 of your enquiries open");
     expect(ctaStake("receive-payment", { dueAmount: 240_000_00, dueOrders: 7 }, formatINRCompact)).toBe("₹2.4L due on 7 orders");
     expect(ctaStake("workshop", { jobsDue: 2 }, formatINRCompact)).toBe("2 jobs due within 2 days");
   });
