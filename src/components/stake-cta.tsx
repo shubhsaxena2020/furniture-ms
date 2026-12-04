@@ -17,10 +17,7 @@ export function StakeCta({ href, label, stake, className }: { href: string; labe
   const [dismissed, setDismissed] = useState(false);
   const open = hovered || focused;
   useEffect(() => {
-    if (!open) {
-      setDismissed(false);
-      return;
-    }
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setDismissed(true);
     };
@@ -32,9 +29,15 @@ export function StakeCta({ href, label, stake, className }: { href: string; labe
     <span
       className="relative inline-flex"
       onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onMouseLeave={() => {
+        setHovered(false);
+        if (!focused) setDismissed(false);
+      }}
       onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onBlur={() => {
+        setFocused(false);
+        if (!hovered) setDismissed(false);
+      }}
     >
       <Link href={href} className={className} aria-describedby={id}>{label}</Link>
       <span
