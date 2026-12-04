@@ -55,6 +55,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   ];
   return (
     <div style={{ ["--brand" as string]: brand.primaryColor, ["--brand-2" as string]: brand.accentColor }}>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow">
+        Skip to main content
+      </a>
       <SideNav items={items} name={brand.shortName} tagline={branchName ?? brand.tagline} />
       <div className="lg:pl-60">
         {process.env.SHOW_DEMO_BANNER === "1" && (
@@ -71,7 +74,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           </div>
           <div className="flex items-center gap-1">
             <CommandPalette groups={palette} />
-            <Link href="/account" className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-stone-50" aria-label="My account">
+            <Link href="/account" className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-stone-50">
               <span className="flex size-8 items-center justify-center rounded-full bg-stone-900 text-xs font-semibold text-white" aria-hidden>
                 {user.name
                   .replace(/\(.*?\)/g, "")
@@ -81,6 +84,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
                   .map((p) => p[0]?.toUpperCase())
                   .join("")}
               </span>
+              <span className="sr-only">My account:</span>
               <span className="hidden leading-tight sm:block">
                 <span className="block max-w-[180px] truncate text-sm font-medium text-stone-800" data-testid="current-user">
                   {user.name}
@@ -92,13 +96,13 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             </Link>
             <form action={logoutAction}>
               <button className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-stone-600 hover:bg-stone-100" aria-label="Sign out">
-                <LogOut className="size-4" />
+                <LogOut className="size-4" aria-hidden />
                 <span className="hidden sm:inline">Sign out</span>
               </button>
             </form>
           </div>
         </header>
-        <main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main id="main" tabIndex={-1} className="outline-none mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
   );
