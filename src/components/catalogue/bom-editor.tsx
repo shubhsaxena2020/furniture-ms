@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollRegion } from "@/components/scroll-region";
 import * as React from "react";
 import { toast } from "sonner";
 import { Loader2, Plus, Trash2 } from "lucide-react";
@@ -37,7 +38,7 @@ export function BomEditor({ productId, materials, variants, initial, canEdit }: 
   }
   return (
     <div>
-      <div tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring">
+      <ScrollRegion label="Bill of materials" className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b text-left text-xs text-muted-foreground">
@@ -95,7 +96,7 @@ export function BomEditor({ productId, materials, variants, initial, canEdit }: 
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p className="mt-2 text-sm">
         Material cost per piece (all-variant lines, incl. wastage): <b className="tabular">{formatINR(Math.round(cost))}</b>
       </p>

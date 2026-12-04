@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { formatINR } from "@/lib/money";
+import { ScrollRegion } from "@/components/scroll-region";
 
 export function PageHeader({ title, description, actions, back }: { title: string; description?: React.ReactNode; actions?: React.ReactNode; back?: { href: string; label: string } }) {
   return (
@@ -138,11 +139,11 @@ export const SOURCE_LABEL: Record<string, string> = { walk_in: "Walk-in", phone:
 export const KIND_LABEL: Record<string, string> = { stock: "From stock", custom: "Made to order", service: "Service", made_to_order: "Made to order", both: "Stock + made to order" };
 
 /** Simple table wrapper: horizontal scroll on phones, consistent cell styles. */
-export function DataTable({ head, children, empty, className }: { head: React.ReactNode[]; children: React.ReactNode; empty?: string; className?: string }) {
+export function DataTable({ head, children, empty, className, label }: { head: React.ReactNode[]; children: React.ReactNode; empty?: string; className?: string; label?: string }) {
   const rows = Array.isArray(children) ? children.flat().filter(Boolean) : children;
   const isEmpty = Array.isArray(rows) && rows.length === 0;
   return (
-    <div tabIndex={0} className={cn("overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring", className)}>
+    <ScrollRegion label={label} className={cn("overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring", className)}>
       <table className="w-full min-w-[560px] text-sm">
         <thead>
           <tr className="border-b text-left text-xs text-muted-foreground">
@@ -156,21 +157,21 @@ export function DataTable({ head, children, empty, className }: { head: React.Re
         <tbody className="[&_td]:px-2 [&_td]:py-2 [&_tr]:border-b [&_tr]:border-stone-100 [&_tr:last-child]:border-0">{rows}</tbody>
       </table>
       {isEmpty && <p className="py-6 text-center text-sm text-muted-foreground">{empty ?? "Nothing here yet."}</p>}
-    </div>
+    </ScrollRegion>
   );
 }
 
 /** Tab-like links (server rendered; keeps state in the URL). */
 export function TabLinks({ tabs, active }: { tabs: { key: string; label: string; href: string; count?: number }[]; active: string }) {
   return (
-    <nav tabIndex={0} className="mb-4 flex gap-1 overflow-x-auto border-b" aria-label="Sections">
+    <ScrollRegion as="nav" label="Sections" className="mb-4 flex gap-1 overflow-x-auto border-b">
       {tabs.map((t) => (
         <Link key={t.key} href={t.href} aria-current={t.key === active ? "page" : undefined} className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap", t.key === active ? "border-[var(--brand)] text-stone-900" : "border-transparent text-muted-foreground hover:text-stone-900")}>
           {t.label}
           {t.count != null && <span className="ml-1.5 rounded-full bg-stone-100 px-1.5 text-xs text-stone-600">{t.count}</span>}
         </Link>
       ))}
-    </nav>
+    </ScrollRegion>
   );
 }
 

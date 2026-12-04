@@ -1,3 +1,4 @@
+import { ScrollRegion } from "@/components/scroll-region";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
@@ -63,13 +64,13 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           </Link>
         }
       />
-      <ol tabIndex={0} className="mb-4 flex gap-1 overflow-x-auto" aria-label="Stages">
+      <ScrollRegion as="ol" label="Stages" className="mb-4 flex gap-1 overflow-x-auto">
         {workshop.stages.map((s, i) => (
           <li key={s.id} className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium ${i < idx || j.status === "done" ? "bg-emerald-100 text-emerald-800" : i === idx ? "bg-[var(--brand)] text-white" : "bg-stone-100 text-stone-600"}`} aria-current={i === idx ? "step" : undefined}>
             {s.name}
           </li>
         ))}
-      </ol>
+      </ScrollRegion>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
           <Section title="Specification">

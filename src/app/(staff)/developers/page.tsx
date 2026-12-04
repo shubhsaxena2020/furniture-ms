@@ -1,3 +1,4 @@
+import { ScrollRegion } from "@/components/scroll-region";
 import { desc } from "drizzle-orm";
 import { getDb } from "@/db";
 import { apiKeys, API_SCOPES } from "@/db/schema";
@@ -68,7 +69,7 @@ export default async function Developers() {
             </ul>
           </Section>
           <Section title="Example">
-            <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-stone-950 p-3 text-xs text-stone-100">{`curl -s ${base}/api/v1/products?category=beds&limit=5 \
+            <ScrollRegion as="pre" label="Example API requests" className="overflow-x-auto rounded-lg bg-stone-950 p-3 text-xs text-stone-100">{`curl -s ${base}/api/v1/products?category=beds&limit=5 \
   -H "Authorization: Bearer $FMS_KEY"
 
 curl -s -X POST ${base}/api/v1/orders \
@@ -76,7 +77,7 @@ curl -s -X POST ${base}/api/v1/orders \
   -H "Idempotency-Key: web-order-10045" \
   -d '{"external_ref":"WEB-10045","customer":{"name":"Test Buyer","phone":"9000100001","pincode":"208002"},
        "lines":[{"sku":"MT-001-01","qty":1}],
-       "payment":{"mode":"upi","amount":1899900,"reference":"UTR123456789"}}'`}</pre>
+       "payment":{"mode":"upi","amount":1899900,"reference":"UTR123456789"}}'`}</ScrollRegion>
           </Section>
         </div>
         <Section title="Create a key">

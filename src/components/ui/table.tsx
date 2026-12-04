@@ -2,12 +2,13 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { ScrollRegion } from "@/components/scroll-region"
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div
+    <ScrollRegion
       data-slot="table-container"
-      tabIndex={0}
+      label={props["aria-label"]}
       className="relative w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
     >
       <table
@@ -15,7 +16,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
-    </div>
+    </ScrollRegion>
   )
 }
 

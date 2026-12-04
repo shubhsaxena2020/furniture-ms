@@ -1,3 +1,4 @@
+import { ScrollRegion } from "@/components/scroll-region";
 import Link from "next/link";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -43,7 +44,7 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
         <StatCard label="Delivered on scheduled day (30 d)" value={`${ot.onSchedulePct}%`} />
         <StatCard label="Ready orders without a trip" value={ready.length} tone={ready.length ? "warn" : "default"} />
       </div>
-      <nav tabIndex={0} className="mb-4 flex gap-1 overflow-x-auto" aria-label="Days">
+      <ScrollRegion as="nav" label="Days" className="mb-4 flex gap-1 overflow-x-auto">
         {days.map((d) => (
           <Link key={d} href={`/deliveries?date=${d}`} className={`shrink-0 rounded-lg border px-3 py-1.5 text-sm ${d === date ? "border-[var(--brand)] bg-[var(--brand)] text-white" : "bg-white"}`}>
             {d === today ? "Today" : `${WEEKDAYS[weekday(d)]} ${Number(d.slice(8))}`}
@@ -52,7 +53,7 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
         <form className="ml-2">
           <input type="date" name="date" defaultValue={date} className="h-9 rounded-lg border px-2 text-sm" aria-label="Pick a date" />
         </form>
-      </nav>
+      </ScrollRegion>
       <div className="grid gap-4 xl:grid-cols-3">
         {groups.map((g) => (
           <Section key={g.key} title={g.title} description={`${g.trips.length} stop(s) on ${fmtDate(date)}`}>
