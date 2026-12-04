@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { and, asc, desc, eq, inArray, isNotNull, lte, sql } from "drizzle-orm";
-import { AlertTriangle, CalendarClock, ClipboardList, Hammer, IndianRupee, Truck, UserPlus, Wallet } from "lucide-react";
+import { AlertTriangle, ClipboardList, Hammer, IndianRupee, Truck, Wallet } from "lucide-react";
 import { getDb } from "@/db";
 import { customers, deliveries, jobCards, leads, orders, quotes } from "@/db/schema";
 import { requirePage } from "@/lib/auth";
@@ -8,8 +8,9 @@ import { scopeBranch } from "@/lib/branch";
 import { can } from "@/lib/permissions";
 import { formatINR, formatINRCompact } from "@/lib/money";
 import { addDays, fmtDate, fmtDateTime, nowMs, todayIST } from "@/lib/time";
-import { BarChart } from "@/components/charts";
-import { DataTable, PageHeader, Section, StatCard, StatusBadge } from "@/components/kit";
+import { StatusBadge } from "@/components/kit";
+import { ActionBar, AttentionList, DCard, Fold, KpiCard, primaryBtn, QuickLinks, secondaryBtn, SectionTitle, TrendChart, type AttentionRow } from "@/components/dashboard-kit";
+import { quickActionsFor } from "@/lib/quick-actions";
 import * as stats from "@/server/stats";
 
 export const metadata = { title: "Dashboard" };
@@ -44,141 +45,137 @@ export default async function Dashboard() {
     stats.lowMaterials(db),
     db.select({ id: jobCards.id, number: jobCards.number, title: jobCards.title, stage: jobCards.stage, promised: jobCards.promisedDate, status: jobCards.status }).from(jobCards).where(and(inArray(jobCards.status, ["open", "in_progress", "on_hold"]), lte(jobCards.promisedDate, addDays(today, 2)))).orderBy(asc(jobCards.promisedDate)).limit(6),
   ]);
+  const points = daily.map((d, i) => ({ x: new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(addDays(today, i - 29) + "T00:00:00Z")), y: d.value }));
+  const actions = quickActionsFor(user.role);
+  const primary = actions[0];
+  const secondaryActions = actions.slice(1, 4);
+  const overdueFollow = (l: (typeof followUps)[number]) => Boolean(l.next && l.next.getTime() < nowMs() - 3600_000);
+  const attention: AttentionRow[] = [
+    ...(showMoney ? dueOrders.slice(0, 4).map((o) => ({ key: `due-${o.id}`, label: `Balance due · ${o.number} · ${o.name}`, meta: formatINR(o.total - o.paid), bad: true, href: `/orders/${o.id}` })) : []),
+    ...(can(user.role, "leads.manage") ? followUps.slice(0, 4).map((l) => ({ key: `lead-${l.id}`, label: `Follow up · ${l.name}`, meta: fmtDateTime(l.next), bad: overdueFollow(l), href: `/leads/${l.id}` })) : []),
+    ...(can(user.role, "workshop.view") ? delayedJobs.slice(0, 4).map((j) => ({ key: `job-${j.id}`, label: `Job due · ${j.number} · ${j.title}`, meta: fmtDate(j.promised), bad: Boolean(j.promised && j.promised < today), href: `/workshop/${j.id}` })) : []),
+    ...(low.length > 0 && can(user.role, "materials.view") ? [{ key: "low", label: `${low.length} material${low.length > 1 ? "s" : ""} below reorder level`, meta: "Materials", bad: true, href: "/materials" }] : []),
+  ];
+  const links = [
+    { href: "/customers", label: "Customers", show: can(user.role, "customers.view") },
+    { href: "/orders", label: "Sales orders", show: can(user.role, "orders.view") },
+    { href: "/catalogue", label: "Catalogue", show: can(user.role, "catalogue.view") },
+    { href: "/stock", label: "Stock", show: can(user.role, "stock.view") },
+    { href: "/deliveries", label: "Deliveries", show: can(user.role, "deliveries.view") },
+    { href: "/reports", label: "Reports", show: can(user.role, "reports.sales") },
+  ].filter((l) => l.show);
   return (
-    <>
-      <PageHeader
-        title={`Namaste, ${user.name.split(" ")[0]}`}
-        description={`${fmtDate(today)}${branchId ? "" : " · all branches"}`}
-        actions={
-          <>
-            {can(user.role, "quotes.manage") && (
-              <Link href="/quotes/new" className="rounded-lg bg-[var(--brand)] px-3 py-2 text-sm font-medium text-white">
-                New quotation
-              </Link>
-            )}
-            {can(user.role, "orders.create") && (
-              <Link href="/orders/new" className="rounded-lg border bg-white px-3 py-2 text-sm font-medium">
-                New order
-              </Link>
-            )}
-          </>
-        }
+    <div className="grid gap-4">
+      <ActionBar
+        title="Dashboard"
+        subtitle={`${fmtDate(today)}${branchId ? "" : " · all branches"}`}
+        secondary={secondaryActions.map((a) => (
+          <Link key={a.id} href={a.href} className={secondaryBtn}>{a.label}</Link>
+        ))}
+        primary={primary && <Link href={primary.href} className={primaryBtn}>{primary.label}</Link>}
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {showMoney ? (
           <>
-            <StatCard label="Sales today" value={formatINR(todayS.value)} sub={`${todayS.orders} orders`} icon={IndianRupee} testId="kpi-today" />
-            <StatCard label="Sales, last 30 days" value={formatINRCompact(month.value)} sub={`${month.orders} orders · avg ${formatINRCompact(month.avg)}`} icon={ClipboardList} href="/reports" />
-            <StatCard label="Received, last 30 days" value={formatINRCompact(month.received - month.refunds)} sub="advances + balances" icon={Wallet} href="/payments" />
-            <StatCard label="Balance due" value={formatINRCompact(month.outstanding)} sub={`${month.outstandingCount} orders`} icon={AlertTriangle} tone={month.outstanding > 0 ? "warn" : "default"} href="/payments?tab=due" />
+            <KpiCard label="Sales today" value={formatINR(todayS.value)} context={`${todayS.orders} orders`} icon={IndianRupee} testId="kpi-today" />
+            <KpiCard label="Sales, 30 days" value={formatINRCompact(month.value)} context={`${month.orders} orders · avg ${formatINRCompact(month.avg)}`} icon={ClipboardList} href="/reports" />
+            <KpiCard label="Received, 30 days" value={formatINRCompact(month.received - month.refunds)} context="advances + balances" icon={Wallet} href="/payments" />
+            <KpiCard label="Balance due" value={formatINRCompact(month.outstanding)} context={`${month.outstandingCount} orders`} tone={month.outstanding > 0 ? "bad" : "muted"} icon={AlertTriangle} href="/payments?tab=due" />
           </>
         ) : (
           <>
-            <StatCard label="Trips today" value={todaysTrips.length} icon={Truck} href="/deliveries" />
-            <StatCard label="Jobs due in 2 days" value={delayedJobs.length} icon={Hammer} href="/workshop" tone={delayedJobs.length ? "warn" : "default"} />
-            <StatCard label="Materials low" value={low.length} icon={AlertTriangle} href="/materials" tone={low.length ? "warn" : "default"} />
-            <StatCard label="Open quotations" value={Number(openQuotes[0]?.n ?? 0)} icon={ClipboardList} href="/quotes" />
+            <KpiCard label="Trips today" value={todaysTrips.length} icon={Truck} href="/deliveries" />
+            <KpiCard label="Jobs due in 2 days" value={delayedJobs.length} icon={Hammer} href="/workshop" tone={delayedJobs.length ? "warn" : "muted"} />
+            <KpiCard label="Materials low" value={low.length} icon={AlertTriangle} href="/materials" tone={low.length ? "warn" : "muted"} />
+            <KpiCard label="Open quotations" value={Number(openQuotes[0]?.n ?? 0)} icon={ClipboardList} href="/quotes" />
           </>
         )}
       </div>
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-5">
         {showMoney && (
-          <Section title="Sales, last 30 days" className="xl:col-span-2">
-            <BarChart data={daily} format={(v) => formatINR(v)} ariaLabel="Daily sales for the last 30 days" />
-          </Section>
+          <DCard className="lg:col-span-3">
+            <SectionTitle meta="Last 30 days">Sales</SectionTitle>
+            <TrendChart points={points} label="Daily sales for the last 30 days" format={(v) => formatINRCompact(v)} />
+          </DCard>
         )}
-        {can(user.role, "leads.manage") && (
-          <Section title={<span className="flex items-center gap-1.5"><UserPlus className="size-4" /> Follow-ups due</span>} actions={<Link href="/leads" className="text-xs underline">All leads</Link>}>
-            {followUps.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No follow-ups due today.</p>
-            ) : (
-              <ul className="divide-y text-sm" data-testid="followups">
-                {followUps.map((l) => (
-                  <li key={l.id} className="flex items-center justify-between gap-2 py-2">
-                    <Link href={`/leads/${l.id}`} className="min-w-0">
-                      <span className="block truncate font-medium">{l.name}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{l.interest}</span>
-                    </Link>
-                    <span className="text-right text-xs">
-                      <StatusBadge status={l.stage} />
-                      <span className={`mt-0.5 block ${l.next && l.next.getTime() < nowMs() - 3600_000 ? "text-red-600" : "text-muted-foreground"}`}>{fmtDateTime(l.next)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-        )}
-        <Section title={<span className="flex items-center gap-1.5"><CalendarClock className="size-4" /> Today&apos;s trips</span>} actions={<Link href="/deliveries" className="text-xs underline">Board</Link>}>
+        <DCard className={showMoney ? "lg:col-span-2" : "lg:col-span-5"}>
+          <SectionTitle meta={attention.length ? `${attention.length} open` : undefined}>Needs attention</SectionTitle>
+          <AttentionList rows={attention} />
+        </DCard>
+      </div>
+      <QuickLinks links={links} />
+      <div className="grid gap-2">
+        <Fold title="Today's trips" summary={todaysTrips.length ? `${todaysTrips.length} deliveries or visits` : "none today"}>
           {todaysTrips.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No deliveries or visits today.</p>
+            <p className="py-4 text-[13px] text-stone-600">No deliveries or visits today.</p>
           ) : (
-            <ul className="divide-y text-sm">
+            <ul className="divide-y text-[13px]">
               {todaysTrips.map((d) => (
                 <li key={d.id} className="flex items-center justify-between gap-2 py-2">
                   <Link href={`/deliveries/${d.id}`} className="min-w-0">
-                    <span className="block font-medium">
-                      {d.slot} · {d.contact || d.number}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">{d.address}</span>
+                    <span className="block font-medium">{d.slot} · {d.contact || d.number}</span>
+                    <span className="block truncate text-stone-600">{d.address}</span>
                   </Link>
                   <StatusBadge status={d.status} />
                 </li>
               ))}
             </ul>
           )}
-        </Section>
-        {showMoney && (
-          <Section title="Largest balances due" actions={<Link href="/payments?tab=due" className="text-xs underline">All</Link>}>
-            <DataTable head={["Order", "Customer", "Due"]}>
-              {dueOrders.map((o) => (
-                <tr key={o.id}>
-                  <td>
-                    <Link href={`/orders/${o.id}`} className="font-medium underline-offset-2 hover:underline">
-                      {o.number}
-                    </Link>
-                  </td>
-                  <td className="max-w-[140px] truncate">{o.name}</td>
-                  <td className="tabular text-right">{formatINR(o.total - o.paid)}</td>
-                </tr>
-              ))}
-            </DataTable>
-          </Section>
-        )}
-        {can(user.role, "workshop.view") && (
-          <Section title="Job cards due within 2 days" actions={<Link href="/workshop" className="text-xs underline">Workshop</Link>}>
-            {delayedJobs.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nothing due.</p>
+        </Fold>
+        {can(user.role, "leads.manage") && (
+          <Fold open title="Follow-ups due" summary={followUps.length ? `${followUps.length} lead${followUps.length > 1 ? "s" : ""}` : "none due today"}>
+            {followUps.length === 0 ? (
+              <p className="py-4 text-[13px] text-stone-600">No follow-ups due today.</p>
             ) : (
-              <ul className="divide-y text-sm">
-                {delayedJobs.map((j) => (
-                  <li key={j.id} className="flex items-center justify-between gap-2 py-2">
-                    <Link href={`/workshop/${j.id}`} className="min-w-0">
-                      <span className="block font-medium">{j.number}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{j.title}</span>
+              <ul className="divide-y text-[13px]" data-testid="followups">
+                {followUps.map((l) => (
+                  <li key={l.id} className="flex items-center justify-between gap-2 py-2">
+                    <Link href={`/leads/${l.id}`} className="min-w-0">
+                      <span className="block truncate font-medium">{l.name}</span>
+                      <span className="block truncate text-stone-600">{l.interest}</span>
                     </Link>
-                    <span className={`text-xs ${j.promised && j.promised < today ? "font-semibold text-red-600" : "text-muted-foreground"}`}>{fmtDate(j.promised)}</span>
+                    <span className="text-right">
+                      <StatusBadge status={l.stage} />
+                      <span className={`mt-0.5 block ${overdueFollow(l) ? "text-red-700" : "text-stone-600"}`}>{fmtDateTime(l.next)}</span>
+                    </span>
                   </li>
                 ))}
               </ul>
             )}
-          </Section>
+          </Fold>
+        )}
+        {can(user.role, "workshop.view") && (
+          <Fold title="Job cards due within 2 days" summary={delayedJobs.length ? `${delayedJobs.length} job${delayedJobs.length > 1 ? "s" : ""}` : "nothing due"}>
+            {delayedJobs.length === 0 ? (
+              <p className="py-4 text-[13px] text-stone-600">Nothing due.</p>
+            ) : (
+              <ul className="divide-y text-[13px]">
+                {delayedJobs.map((j) => (
+                  <li key={j.id} className="flex items-center justify-between gap-2 py-2">
+                    <Link href={`/workshop/${j.id}`} className="min-w-0">
+                      <span className="block font-medium">{j.number}</span>
+                      <span className="block truncate text-stone-600">{j.title}</span>
+                    </Link>
+                    <span className={j.promised && j.promised < today ? "font-medium text-red-700" : "text-stone-600"}>{fmtDate(j.promised)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Fold>
         )}
         {low.length > 0 && can(user.role, "materials.view") && (
-          <Section title="Materials below reorder level" actions={<Link href="/materials" className="text-xs underline">Materials</Link>}>
-            <ul className="divide-y text-sm">
+          <Fold title="Materials below reorder level" summary={`${low.length} item${low.length > 1 ? "s" : ""}`}>
+            <ul className="divide-y text-[13px]">
               {low.slice(0, 6).map((m) => (
-                <li key={m.id} className="flex justify-between gap-2 py-1.5">
+                <li key={m.id} className="flex justify-between gap-2 py-2">
                   <span className="truncate">{m.name}</span>
-                  <span className="tabular text-amber-700">
-                    {m.qty.toFixed(1)} / {m.reorder} {m.unit}
-                  </span>
+                  <span className="tabular-nums text-stone-600">{m.qty.toFixed(1)} / {m.reorder} {m.unit}</span>
                 </li>
               ))}
             </ul>
-          </Section>
+          </Fold>
         )}
       </div>
-    </>
+    </div>
   );
 }
