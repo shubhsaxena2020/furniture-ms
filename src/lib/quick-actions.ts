@@ -15,3 +15,24 @@ export function quickActionsFor(role: Role): QuickAction[] {
   ];
   return all.filter((a) => a.show).map((a) => ({ id: a.id, label: a.label, href: a.href, key: a.key }));
 }
+
+export type StakeFigures = { openLeads?: number; dueAmount?: number; dueOrders?: number; jobsDue?: number };
+
+/**
+ * The concrete number behind a CTA, shown on hover/focus. Returns null when we have no real figure
+ * (missing or zero), so the CTA is left alone rather than showing an invented or empty stake.
+ * `money` formats rupees compactly (e.g. "Rs 2.4L").
+ */
+export function ctaStake(actionId: string, f: StakeFigures, money: (paise: number) => string): string | null {
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  switch (actionId) {
+    case "new-quote":
+      return f.openLeads && f.openLeads > 0 ? `${plural(f.openLeads, "enquiry", "enquiries")} open` : null;
+    case "receive-payment":
+      return f.dueAmount && f.dueAmount > 0 ? `${money(f.dueAmount)} due${f.dueOrders ? ` on ${plural(f.dueOrders, "order", "orders")}` : ""}` : null;
+    case "workshop":
+      return f.jobsDue && f.jobsDue > 0 ? `${plural(f.jobsDue, "job", "jobs")} due within 2 days` : null;
+    default:
+      return null;
+  }
+}

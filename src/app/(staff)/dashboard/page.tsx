@@ -10,7 +10,8 @@ import { formatINR, formatINRCompact } from "@/lib/money";
 import { addDays, fmtDate, fmtDateTime, nowMs, todayIST } from "@/lib/time";
 import { StatusBadge } from "@/components/kit";
 import { ActionBar, AttentionList, DCard, Fold, KpiCard, primaryBtn, QuickLinks, secondaryBtn, SectionTitle, TrendChart, type AttentionRow } from "@/components/dashboard-kit";
-import { quickActionsFor } from "@/lib/quick-actions";
+import { ctaStake, quickActionsFor } from "@/lib/quick-actions";
+import { StakeCta } from "@/components/stake-cta";
 import * as stats from "@/server/stats";
 
 export const metadata = { title: "Dashboard" };
@@ -23,7 +24,7 @@ export default async function Dashboard() {
   const showMoney = can(user.role, "dashboard.sales");
   const mine = user.role === "sales" ? eq(leads.ownerId, user.id) : undefined;
   const bWhere = (col: typeof orders.branchId) => (branchId ? eq(col, branchId) : undefined);
-  const [month, todayS, daily, followUps, openQuotes, dueOrders, todaysTrips, low, delayedJobs] = await Promise.all([
+  const [month, todayS, daily, followUps, openQuotes, dueOrders, todaysTrips, low, delayedJobs, openLeadRows, jobsDueRows] = await Promise.all([
     stats.salesSummary(db, { from: addDays(today, -29), to: today, branchId }),
     stats.salesSummary(db, { from: today, to: today, branchId }),
     stats.dailySales(db, { from: addDays(today, -29), to: today, branchId }),
@@ -44,10 +45,25 @@ export default async function Dashboard() {
     db.select({ id: deliveries.id, number: deliveries.number, kind: deliveries.kind, slot: deliveries.slot, status: deliveries.status, contact: deliveries.contactName, address: deliveries.address }).from(deliveries).where(eq(deliveries.scheduledDate, today)).orderBy(asc(deliveries.slot)),
     stats.lowMaterials(db),
     db.select({ id: jobCards.id, number: jobCards.number, title: jobCards.title, stage: jobCards.stage, promised: jobCards.promisedDate, status: jobCards.status }).from(jobCards).where(and(inArray(jobCards.status, ["open", "in_progress", "on_hold"]), lte(jobCards.promisedDate, addDays(today, 2)))).orderBy(asc(jobCards.promisedDate)).limit(6),
+    // Real counts for the primary CTA's hover stake (the lists above are capped).
+    db.select({ n: sql<number>`count(*)::int` }).from(leads).where(and(inArray(leads.stage, ["new", "contacted", "visited", "quoted", "negotiation"]), mine, branchId ? eq(leads.branchId, branchId) : undefined)),
+    db.select({ n: sql<number>`count(*)::int` }).from(jobCards).where(and(inArray(jobCards.status, ["open", "in_progress", "on_hold"]), lte(jobCards.promisedDate, addDays(today, 2)))),
   ]);
   const points = daily.map((d, i) => ({ x: new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(addDays(today, i - 29) + "T00:00:00Z")), y: d.value }));
   const actions = quickActionsFor(user.role);
   const primary = actions[0];
+  const stake = primary
+    ? ctaStake(
+        primary.id,
+        {
+          openLeads: can(user.role, "leads.manage") ? Number(openLeadRows[0]?.n ?? 0) : undefined,
+          dueAmount: showMoney ? month.outstanding : undefined,
+          dueOrders: showMoney ? month.outstandingCount : undefined,
+          jobsDue: can(user.role, "workshop.view") ? Number(jobsDueRows[0]?.n ?? 0) : undefined,
+        },
+        formatINRCompact,
+      )
+    : null;
   const secondaryActions = actions.slice(1, 4);
   const overdueFollow = (l: (typeof followUps)[number]) => Boolean(l.next && l.next.getTime() < nowMs() - 3600_000);
   const attention: AttentionRow[] = [
@@ -72,7 +88,7 @@ export default async function Dashboard() {
         secondary={secondaryActions.map((a) => (
           <Link key={a.id} href={a.href} className={secondaryBtn}>{a.label}</Link>
         ))}
-        primary={primary && <Link href={primary.href} className={primaryBtn}>{primary.label}</Link>}
+        primary={primary && <StakeCta href={primary.href} label={primary.label} stake={stake} className={primaryBtn} />}
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {showMoney ? (

@@ -8,7 +8,8 @@ import { bodyHash, hashApiKey, newApiKey, parseApiKey, shareToken, signWebhook, 
 import { csvCell } from "@/lib/csv";
 import { addMonths, financialYear } from "@/lib/time";
 import { normalizePhone, waLink } from "@/lib/phone";
-import { rupeesInWords } from "@/lib/money";
+import { formatINRCompact, rupeesInWords } from "@/lib/money";
+import { ctaStake, quickActionsFor } from "@/lib/quick-actions";
 import { DEFAULT_SETTINGS, SETTINGS_SCHEMAS } from "@/lib/settings";
 import { catalogue } from "@/db/demo-data";
 
@@ -261,5 +262,26 @@ describe("signing, API keys, CSV", () => {
   });
   it("default settings pass their own validation", () => {
     for (const [k, schema] of Object.entries(SETTINGS_SCHEMAS)) expect(() => schema.parse(DEFAULT_SETTINGS[k as keyof typeof DEFAULT_SETTINGS]), k).not.toThrow();
+  });
+});
+
+describe("dashboard CTA stake", () => {
+  it("primary CTA per role", () => {
+    expect(quickActionsFor("owner")[0].id).toBe("new-quote");
+    expect(quickActionsFor("sales")[0].id).toBe("new-quote");
+    expect(quickActionsFor("accounts")[0].id).toBe("receive-payment");
+    expect(quickActionsFor("workshop")[0].id).toBe("workshop");
+  });
+  it("shows the real figure for quotes, dues and jobs", () => {
+    expect(ctaStake("new-quote", { openLeads: 3 }, formatINRCompact)).toBe("3 enquiries open");
+    expect(ctaStake("new-quote", { openLeads: 1 }, formatINRCompact)).toBe("1 enquiry open");
+    expect(ctaStake("receive-payment", { dueAmount: 240_000_00, dueOrders: 7 }, formatINRCompact)).toBe("₹2.4L due on 7 orders");
+    expect(ctaStake("workshop", { jobsDue: 2 }, formatINRCompact)).toBe("2 jobs due within 2 days");
+  });
+  it("returns null when there is no real number", () => {
+    expect(ctaStake("new-quote", {}, formatINRCompact)).toBeNull();
+    expect(ctaStake("new-quote", { openLeads: 0 }, formatINRCompact)).toBeNull();
+    expect(ctaStake("receive-payment", { dueAmount: 0 }, formatINRCompact)).toBeNull();
+    expect(ctaStake("deliveries", { openLeads: 5 }, formatINRCompact)).toBeNull();
   });
 });
