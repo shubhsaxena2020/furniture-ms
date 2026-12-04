@@ -10,8 +10,10 @@ import { scopeBranch } from "@/lib/branch";
 import { BranchSwitcher, SideNav, type NavItem } from "@/components/nav";
 import { logoutAction, switchBranchAction } from "@/actions/session";
 import { fmtDate, todayIST } from "@/lib/time";
+import { CommandPalette, type PaletteGroup } from "@/components/command-palette";
+import { quickActionsFor } from "@/lib/quick-actions";
 
-const NAV: { href: string; label: string; icon: NavItem["icon"]; perm: Permission; group: string }[] = [
+const NAV: { href: string; label: string; icon: NavItem["icon"]; perm: Permission; group: string; secondary?: boolean; pinned?: boolean }[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard", perm: "dashboard.view", group: "Sell" },
   { href: "/leads", label: "Leads & follow-ups", icon: "leads", perm: "leads.manage", group: "Sell" },
   { href: "/customers", label: "Customers", icon: "customers", perm: "customers.view", group: "Sell" },
@@ -22,18 +24,18 @@ const NAV: { href: string; label: string; icon: NavItem["icon"]; perm: Permissio
   { href: "/catalogue", label: "Catalogue", icon: "catalogue", perm: "catalogue.view", group: "Products & stock" },
   { href: "/stock", label: "Stock & transfers", icon: "stock", perm: "stock.view", group: "Products & stock" },
   { href: "/materials", label: "Raw materials", icon: "materials", perm: "materials.view", group: "Products & stock" },
-  { href: "/purchases", label: "Purchases & suppliers", icon: "purchases", perm: "purchases.view", group: "Products & stock" },
+  { href: "/purchases", label: "Purchases & suppliers", icon: "purchases", perm: "purchases.view", group: "Products & stock", secondary: true },
   { href: "/workshop", label: "Workshop job cards", icon: "workshop", perm: "workshop.view", group: "Operations" },
   { href: "/deliveries", label: "Delivery & installation", icon: "deliveries", perm: "deliveries.view", group: "Operations" },
   { href: "/m", label: "My work (phone)", icon: "crew", perm: "crew.app", group: "Operations" },
-  { href: "/service", label: "Service & warranty", icon: "service", perm: "service.view", group: "Operations" },
-  { href: "/exchange", label: "Old furniture exchange", icon: "exchange", perm: "exchange.propose", group: "Operations" },
+  { href: "/service", label: "Service & warranty", icon: "service", perm: "service.view", group: "Operations", secondary: true },
+  { href: "/exchange", label: "Old furniture exchange", icon: "exchange", perm: "exchange.propose", group: "Operations", secondary: true },
   { href: "/staff", label: "Staff & commissions", icon: "staff", perm: "commissions.view", group: "Insights & admin" },
   { href: "/reports", label: "Reports", icon: "reports", perm: "reports.sales", group: "Insights & admin" },
-  { href: "/ai", label: "AI assistant", icon: "ai", perm: "ai.view", group: "Insights & admin" },
-  { href: "/settings", label: "Settings", icon: "settings", perm: "settings.manage", group: "Insights & admin" },
-  { href: "/developers", label: "Website API", icon: "developers", perm: "api.manage", group: "Insights & admin" },
-  { href: "/audit", label: "Audit log", icon: "audit", perm: "audit.view", group: "Insights & admin" },
+  { href: "/ai", label: "AI assistant", icon: "ai", perm: "ai.view", group: "Insights & admin", secondary: true },
+  { href: "/settings", label: "Settings", icon: "settings", perm: "settings.manage", group: "Insights & admin", pinned: true },
+  { href: "/developers", label: "Website API", icon: "developers", perm: "api.manage", group: "Insights & admin", secondary: true },
+  { href: "/audit", label: "Audit log", icon: "audit", perm: "audit.view", group: "Insights & admin", secondary: true },
 ];
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
@@ -45,8 +47,12 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     all ? db.select({ id: branches.id, name: branches.name }).from(branches).where(eq(branches.active, true)).orderBy(asc(branches.createdAt)) : Promise.resolve([]),
     scopeBranch(user),
   ]);
-  const items: NavItem[] = NAV.filter((n) => can(user.role, n.perm)).map(({ href, label, icon, group }) => ({ href, label, icon, group }));
+  const items: NavItem[] = NAV.filter((n) => can(user.role, n.perm)).map(({ href, label, icon, group, secondary, pinned }) => ({ href, label, icon, group, secondary, pinned }));
   const branchName = all ? (list.find((b) => b.id === scoped)?.name ?? "All branches") : undefined;
+  const palette: PaletteGroup[] = [
+    { heading: "Quick actions", items: quickActionsFor(user.role).map((a) => ({ id: a.id, label: a.label, href: a.href, key: a.key })) },
+    { heading: "Go to", items: items.map((i) => ({ id: i.href, label: i.label, href: i.href })) },
+  ];
   return (
     <div style={{ ["--brand" as string]: brand.primaryColor, ["--brand-2" as string]: brand.accentColor }}>
       <SideNav items={items} name={brand.shortName} tagline={branchName ?? brand.tagline} />
@@ -56,7 +62,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             DEMO DATA · fictional furniture business, staff and customers · do not enter real customer information yet
           </div>
         )}
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-white/90 px-4 pl-14 backdrop-blur lg:pl-8">
+        <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-white px-4 pl-14 lg:pl-8">
           <div className="flex min-w-0 items-center gap-3">
             <p className="hidden text-sm text-muted-foreground md:block">
               <span className="font-medium text-stone-900">{fmtDate(todayIST())}</span> IST
@@ -64,6 +70,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             {all && list.length > 1 && <BranchSwitcher branches={list} value={scoped ?? "all"} allowAll action={switchBranchAction} />}
           </div>
           <div className="flex items-center gap-1">
+            <CommandPalette groups={palette} />
             <Link href="/account" className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-stone-50" aria-label="My account">
               <span className="flex size-8 items-center justify-center rounded-full bg-stone-900 text-xs font-semibold text-white" aria-hidden>
                 {user.name
